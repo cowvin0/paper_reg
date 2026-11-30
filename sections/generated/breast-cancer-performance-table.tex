@@ -1,0 +1,172 @@
+\begin{table*}[tbp]
+\caption{Predictive performance in 50 paired repeated holdouts of the breast cancer cohort
+from Paraíba State, Brazil.
+Values for the IPCW integrated Brier score (IBS), Uno's C-index,
+and mean predicted cure fraction are means across successful
+splits, with sample split standard deviations in parentheses. Convergence is reported as the number
+of converged fits among successful fits. Runtime is the mean across successful fits with the maximum
+in parentheses. Nonfinite measurements are excluded from each summary; a dash indicates an undefined value.
+Uno's C-index uses negative restricted mean survival time as the risk score over the saved evaluation horizon,
+with censoring weights estimated from the corresponding training split; larger values indicate better discrimination.
+}
+\label{tab:breast-cancer-performance}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\hline
+Predictor & Count law & Converged & IPCW IBS &
+Uno's C-index & Mean cure prediction & Runtime (s) \\
+\hline
+
+Mixture cure
+& Mixture cure
+& 49/50
+& 0.0883 (0.0019)
+& 0.6888 (0.0147)
+& 0.816 (0.029)
+& 78.23 (314.94) \\
+
+Promotion time
+& Poisson
+& 50/50
+& 0.0883 (0.0021)
+& 0.6881 (0.0152)
+& 0.816 (0.009)
+& 83.73 (174.65) \\
+
+\hline
+
+Spline
+& Poisson
+& 50/50
+& 0.0877 (0.0019)
+& 0.6937 (0.0156)
+& 0.816 (0.009)
+& 1245.30 (2282.86) \\
+
+Spline
+& Negative binomial
+& 50/50
+& 0.0877 (0.0019)
+& 0.6938 (0.0156)
+& 0.816 (0.009)
+& 1427.19 (2926.10) \\
+
+\hline
+
+GG-KM (linear)
+& Poisson
+& 50/50
+& 0.0956 (0.0008)
+& 0.4843 (0.0182)
+& 0.884 (0.000)
+& 46.55 (51.46) \\
+
+GG-KM (linear)
+& Negative binomial
+& 50/50
+& 0.0895 (0.0017)
+& 0.6751 (0.0174)
+& 0.818 (0.008)
+& 818.83 (3323.44) \\
+
+GG-KM (RBF)
+& Poisson
+& 50/50
+& 0.0926 (0.0018)
+& 0.6450 (0.0165)
+& 0.803 (0.011)
+& 1647.56 (2862.40) \\
+
+GG-KM (RBF)
+& Negative binomial
+& 50/50
+& 0.0926 (0.0018)
+& 0.6450 (0.0165)
+& 0.803 (0.011)
+& 1904.96 (3713.78) \\
+
+GG-KM (Laplacian)
+& Poisson
+& 50/50
+& 0.0916 (0.0021)
+& 0.6558 (0.0152)
+& 0.798 (0.011)
+& 1732.56 (3016.71) \\
+
+GG-KM (Laplacian)
+& Negative binomial
+& 50/50
+& 0.0916 (0.0021)
+& 0.6558 (0.0152)
+& 0.798 (0.011)
+& 2016.05 (3901.42) \\
+
+GG-KM (exponential)
+& Poisson
+& 50/50
+& 0.0898 (0.0019)
+& 0.6785 (0.0171)
+& 0.804 (0.011)
+& 2321.48 (3616.18) \\
+
+GG-KM (exponential)
+& Negative binomial
+& 50/50
+& 0.0898 (0.0019)
+& 0.6785 (0.0171)
+& 0.804 (0.011)
+& 2542.47 (4160.95) \\
+
+GG-KM (Cauchy)
+& Poisson
+& 50/50
+& 0.0895 (0.0017)
+& 0.6707 (0.0166)
+& 0.796 (0.011)
+& 2295.56 (3723.51) \\
+
+GG-KM (Cauchy)
+& Negative binomial
+& 50/50
+& 0.0895 (0.0017)
+& 0.6707 (0.0166)
+& 0.796 (0.011)
+& 2542.04 (4491.65) \\
+
+GG-KM (polynomial)
+& Poisson
+& 36/36
+& 0.0925 (0.0013)
+& 0.6548 (0.0327)
+& 0.886 (0.003)
+& 216.84 (237.08) \\
+
+GG-KM (polynomial)
+& Negative binomial
+& 34/34
+& 0.0901 (0.0015)
+& 0.6702 (0.0171)
+& 0.820 (0.007)
+& 1679.47 (2981.94) \\
+
+GG-KM (wavelet)
+& Poisson
+& 50/50
+& 0.0879 (0.0017)
+& 0.6863 (0.0172)
+& 0.816 (0.008)
+& 7401.53 (10405.90) \\
+
+GG-KM (wavelet)
+& Negative binomial
+& 50/50
+& 0.0879 (0.0017)
+& 0.6863 (0.0173)
+& 0.815 (0.008)
+& 7912.14 (11434.97) \\
+
+\hline
+\end{tabular}
+}
+\end{table*}

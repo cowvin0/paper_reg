@@ -1,0 +1,46 @@
+\begin{table*}[p]
+\caption{
+Numerical diagnostics aggregated over all 18 primary simulation scenarios.
+Each method configuration has 4,500 planned fits, corresponding to
+250 replications in each scenario. Converged fits are successful fits satisfying
+the explicit convergence criterion; successful nonconverged fits completed
+without failure but did not satisfy that criterion. Failed denotes fits with
+\texttt{status = failed}. Latency-bound contacts count final successful fits
+with at least one of the generalized-gamma parameters $a$, $d$, or $p$ at the
+lower optimization bound of $10^{-5}$. The $\phi$-bound column counts contacts
+with the negative-binomial dispersion lower bound of $10^{-8}$; a dash indicates
+that the dispersion parameter is not applicable. Runtime over all recorded fits
+is the mean with the maximum in parentheses, in seconds.
+}
+\label{tab:supp-simulation-diagnostics}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\hline
+Method & Converged & Successful nonconverged & Failed & Latency bound & $\phi$ low & Runtime (s) \\
+\hline
+GG-KM Poisson -- linear & 4500/4500 & 0 & 0 & 0 & -- & 9.89 (86.97) \\
+GG-KM Poisson -- RBF & 4500/4500 & 0 & 0 & 0 & -- & 28.18 (163.17) \\
+GG-KM Poisson -- Laplacian & 4499/4500 & 1 & 0 & 0 & -- & 35.34 (169.41) \\
+GG-KM Poisson -- exponential & 4500/4500 & 0 & 0 & 0 & -- & 33.69 (169.99) \\
+GG-KM Poisson -- Cauchy & 4500/4500 & 0 & 0 & 0 & -- & 28.52 (164.18) \\
+GG-KM Poisson -- polynomial & 4500/4500 & 0 & 0 & 0 & -- & 39.71 (305.26) \\
+GG-KM Poisson -- wavelet & 4500/4500 & 0 & 0 & 0 & -- & 67.84 (494.87) \\
+\hline
+GG-KM Negative binomial -- linear & 4500/4500 & 0 & 0 & 0 & 0 & 9.17 (145.61) \\
+GG-KM Negative binomial -- RBF & 4500/4500 & 0 & 0 & 0 & 0 & 29.47 (282.91) \\
+GG-KM Negative binomial -- Laplacian & 4500/4500 & 0 & 0 & 0 & 0 & 38.42 (257.54) \\
+GG-KM Negative binomial -- exponential & 4500/4500 & 0 & 0 & 0 & 0 & 34.47 (274.08) \\
+GG-KM Negative binomial -- Cauchy & 4500/4500 & 0 & 0 & 0 & 0 & 27.86 (282.97) \\
+GG-KM Negative binomial -- polynomial & 4497/4500 & 0 & 3 & 0 & 0 & 38.93 (338.92) \\
+GG-KM Negative binomial -- wavelet & 4500/4500 & 0 & 0 & 0 & 0 & 67.33 (612.46) \\
+\hline
+Spline Poisson & 4500/4500 & 0 & 0 & 0 & -- & 17.33 (130.83) \\
+Spline Negative binomial & 4500/4500 & 0 & 0 & 0 & 0 & 21.85 (507.00) \\
+Promotion time & 4500/4500 & 0 & 0 & 0 & -- & 1.89 (10.13) \\
+Mixture cure & 4500/4500 & 0 & 0 & 0 & -- & 1.14 (7.99) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

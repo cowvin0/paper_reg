@@ -1,0 +1,105 @@
+\section{Melanoma application}\label{sec:melanoma}
+
+The empirical application used the malignant melanoma cohort distributed
+as the \texttt{melanoma} data set in version 1.3-32 of the \texttt{boot}
+R package and documented in the original counting-process source.
+\cite{boot2025,andersen1993} The cohort contains 205 patients operated
+on in Odense, Denmark between 1962 and 1977, with follow-up recorded through
+1977. There were 57 deaths from melanoma, 14 deaths from other causes,
+and 134 patients alive at the end of follow-up. The analysis treated
+death from melanoma as the event of interest and censored both administrative
+survivors and deaths from other causes, so the fitted model is cause
+specific in its event definition and is not a competing-risks analysis;
+$p_c(\bm{x})$ is the probability of no melanoma death from the modeled
+process, not an all-cause survival probability.
+The predictor set comprised sex, age at operation, calendar year of
+operation, the natural logarithm of tumour thickness in millimetres, and
+ulceration status. Follow-up time was converted from days to years, and
+no observations or covariate values were missing. Continuous and binary
+predictors passed through the same training-fold standardization step so
+that no test-set information entered preprocessing. The versioned
+analysis copy was confirmed row for row against \texttt{boot::melanoma}
+and audited against its recorded SHA-256 checksum before estimation.
+
+Predictive performance was assessed in 50 event-stratified outer holdouts,
+each assigning 143 patients to training and 62 to testing. The same split
+indices were used for every fitted method, and all tuning choices were made
+within three inner training folds using the IPCW integrated Brier score
+and the horizon rule defined in Section~\ref{sec:prediction-evaluation}.
+The comparison comprised GG-KM predictors with linear, radial-basis,
+Laplacian, exponential, Cauchy, polynomial, and wavelet kernels, each
+with Poisson and negative-binomial latent-count laws, together with
+additive cubic-spline Poisson and negative-binomial models and the
+classical mixture-cure and promotion-time comparators. Kernel and spline
+hyperparameters were selected from prespecified grids. The kernel grids
+followed Section~\ref{sec:simulation}, including wavelet scales
+$A\in\{0.5,1,2,10,15,20\}$. Cubic-spline candidates used three or five
+training-fold quantile knots with $\lambda\in\{0.1,1\}$.
+
+\GGKMTable{sections/generated/melanoma-performance-table}
+
+Table~\ref{tab:melanoma-performance} reports split-level means and
+variation. The Poisson and negative-binomial GG-KM models with the wavelet
+kernel attained the lowest mean IPCW integrated Brier score, both at
+0.1381 with split standard deviations 0.0196 and 0.0195, respectively,
+followed by the RBF and Cauchy kernels under both count laws, with mean
+IBS values 0.1418 and 0.1419. Both wavelet models also attained the highest
+mean Uno's C-index, 0.7251. Across the 900 planned split-model fits,
+900 completed successfully and 898 satisfied the explicit convergence
+criteria.
+
+Figure~\ref{fig:melanoma-performance} places the paired score
+distributions beside descriptive survival calibration. The comparison of
+split-averaged predicted survival with the Kaplan--Meier curve is a
+calibration check on the population survival function; it does not
+identify individual cure status. Repeated holdouts are dependent because
+the same patients recur across splits, so empirical quantiles describe
+variation across training sets rather than independent-sample confidence
+intervals. Similar mean scores do not establish an approximately linear
+latent-cause structure, and a smaller split standard deviation alone does
+not prove greater predictive stability.
+
+\GGKMWideFigure{melanoma_predictive_assessment_ibs_uno_c_index.pdf}{Predictive assessment in 50 paired repeated holdouts of the melanoma cohort. Panel A compares the full-cohort Kaplan--Meier curve with split-averaged out-of-sample survival predictions over the common supported horizon. Panel B shows split-level IPCW integrated Brier scores and Panel C shows Uno's C-index, with each point representing one outer split. Lower IBS and higher C-index values indicate better prediction and discrimination, respectively. Line type, box encoding, and labels distinguish all six models without relying on color alone. Panel A shows mean curves without an uncertainty band; the dependence caveat for repeated holdouts is stated in the text.}{fig:melanoma-performance}{Three-panel melanoma prediction figure. Panel A shows a black Kaplan--Meier step curve and six mean predicted survival curves from mixture-cure, promotion-time, spline, and selected GG-KM models. Panels B and C show split-level IPCW integrated Brier scores and Uno's C-index values as box-and-strip distributions, with each point representing one outer split.}
+\GGKMWideFigure{melanoma_ggkm_kernel_comparison_ibs_uno_c_index.pdf}{Kernel-specific predictive performance of the GG-KM models in 50 paired repeated holdouts of the melanoma cohort. Panel A shows the split-level IPCW integrated Brier score and Panel B Uno's C-index across the seven candidate kernels. Within each kernel, Poisson and negative-binomial GG-KM results are shown side by side, with color and hatching distinguishing the two latent-count laws. Each point represents one outer split, and the boxplots summarize the corresponding split-level distributions.}{fig:melanoma-performance-ggkm-kernel}{Two-panel comparison of GG-KM kernels in the melanoma application. Panel A displays split-level IPCW integrated Brier scores and Panel B Uno's C-index values for the linear, RBF, Laplacian, exponential, Cauchy, polynomial, and wavelet kernels. For each kernel, Poisson and negative-binomial GG-KM boxplots are shown side by side and distinguished by color and hatching. Boxplots summarize the repeated-holdout distributions, with individual outer-split values overlaid as points.}
+
+Mean predicted cure fractions ranged from 0.579 for the GG-KM models
+with the Laplacian kernel to 0.637 for the Poisson GG-KM with the
+polynomial kernel. These values are model-based extrapolations because
+individual cure status is unobserved and follow-up is finite, and the
+Kaplan--Meier comparison cannot identify a cure fraction. Across-split
+prediction summaries were retained for every individual to expose
+variation caused by repeated training samples rather than to create
+surrogate cure labels. The application consequently evaluates
+reproducible out-of-sample prediction and numerical behavior while
+leaving biological interpretation of individual cure probabilities
+outside its evidential scope.
+
+Figure~\ref{fig:melanoma-performance-ggkm-kernel} first indicates a marked
+similarity between the Poisson and negative-binomial GG-KM specifications.
+For most kernels, the corresponding boxplots have strongly overlapping
+distributions for both the IPCW integrated Brier score and
+Uno's C-index, and their mean performances are generally
+close.
+% This pattern provides empirical evidence, in this application, that
+% the predictive behavior of the GG-KM model is relatively insensitive to the
+% specific latent-count distribution used. It should not, however, be
+% interpreted as establishing distributional independence of the model, since
+% the comparison is limited to the Poisson and negative-binomial
+% specifications and to this data set. Rather, the results suggest a degree of
+% robustness to the latent-count specification, with the kernel choice having
+% a more visible influence on predictive performance.
+
+For the IPCW integrated Brier score (Panel A), the distributions overlap
+substantially across kernels, and the differences between the Poisson and
+negative-binomial versions of the same kernel are generally small. Mean IBS
+values were relatively close across specifications, with both the Poisson
+and negative-binomial wavelet models attaining the lowest mean value, 0.1381.
+The Poisson polynomial model had the largest mean IBS, 0.1507, and also
+showed comparatively large between-split variability. Although several
+kernels exhibited isolated splits with substantially higher Brier scores,
+the central parts of the distributions remained similar. Overall, the IBS
+results do not indicate a clearly dominant kernel.
+
+Thus, the results suggest that
+kernel specification has a stronger practical influence than the choice
+between Poisson and negative-binomial latent-count laws in this application.
