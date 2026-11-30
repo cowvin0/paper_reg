@@ -1,7 +1,7 @@
 #!/bin/bash
 #PBS -N pcm_monte_carlo
-# 3 generators x 2 sample sizes x 5 methods x (4 kernel models x 7 kernels + 4 other models).
-#PBS -J 0-959
+# 3 generators x 2 sample sizes x 5 methods x (2 boosting + 4 baseline models).
+#PBS -J 0-179
 #PBS -l select=1:ncpus=4:mem=16gb
 #PBS -l walltime=336:00:00
 

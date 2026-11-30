@@ -1,4 +1,4 @@
-"""Recreate melanoma survival, IBS, cure-AUC, and GG-KM kernel figures.
+"""Recreate melanoma survival, IBS, and score figures for gradient-boosted cure models.
 
 Read the repeated-holdout CSVs and prediction NPZs saved by
 ``run_melanoma_experiment.py``. Figures use the supplied reference's model
@@ -49,9 +49,7 @@ KERNEL_OUTPUT_BASE = OUTPUT_DIR / "melanoma_ggkm_kernel_comparison_ibs_auc"
 
 
 def create_model_specs(results_dir=RESULTS_DIR):
-    """Keep the reference's six models, selecting GG-KM kernels by cure AUC."""
-    best_poisson = choose_best_kernel("poisson", results_dir)
-    best_nb = choose_best_kernel("bn", results_dir)
+    """Use the six fitted models without selecting kernels on test scores."""
     colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     specs = []
     baselines = (
@@ -71,20 +69,15 @@ def create_model_specs(results_dir=RESULTS_DIR):
             "color": colors[index],
             "hatch": hatch,
         })
-    for index, (model, distribution, short, selected, style, hatch) in enumerate((
-        ("poisson", "Poisson", "P", best_poisson, "-", None),
-        ("bn", "negative binomial", "NB", best_nb, "--", "//"),
+    for index, (model, distribution, short, style, hatch) in enumerate((
+        ("boosting_poisson", "Poisson", "P", "-", None),
+        ("boosting_bn", "negative binomial", "NB", "--", "//"),
     ), start=4):
-        kernel = selected["kernel"]
         specs.append({
-            "model_name": model,
-            "name": f"GG-KM, {distribution} ({KERNEL_LABELS[kernel]})",
-            "box_label": f"GG-KM {short}\n{KERNEL_LABELS[kernel]}",
-            "kernel": kernel,
-            "path": selected["path"],
-            "linestyle": style,
-            "color": colors[index],
-            "hatch": hatch,
+            "model_name": model, "name": f"GB-Cure, {distribution}",
+            "box_label": f"GB-Cure\n{short}", "kernel": None,
+            "path": unique_result_file(f"splits_melanoma_task*_{model}.csv", results_dir),
+            "linestyle": style, "color": colors[index], "hatch": hatch,
         })
     return specs
 
@@ -422,9 +415,7 @@ def main(argv=None):
             f"mean IBS={summary['mean_ibs']:.4f}, mean cure AUC={summary['mean_auc']:.4f}"
         )
     output_base = args.output_dir / OUTPUT_BASE.name
-    kernel_base = args.output_dir / KERNEL_OUTPUT_BASE.name
     paths = make_figure(df, specs, reconstructed, output_base)
-    paths += make_kernel_comparison_figure(args.results_dir, kernel_base)
     summary_path = args.output_dir / f"{OUTPUT_BASE.name}_summary.csv"
     pd.DataFrame.from_dict(reconstructed["summary"], orient="index").rename_axis(
         "model"

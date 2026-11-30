@@ -13,6 +13,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from .refinement import REFINEMENT_COLUMNS, refinement_counts, validate_refinement
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,8 @@ class ClinicalMethod:
             return "Promotion time"
         if self.model.startswith("spline_"):
             return "Spline"
+        if self.model.startswith("boosting_"):
+            return "Gradient boosting"
         label = {"rbf": "RBF", "laplacian": "Laplacian", "cauchy": "Cauchy"}.get(
             self.kernel, self.kernel,
         )
@@ -37,7 +40,7 @@ class ClinicalMethod:
     def count_law(self) -> str:
         if self.model == "mixture_cure":
             return "Mixture cure"
-        return "Negative binomial" if self.model in ("bn", "spline_bn") else "Poisson"
+        return "Negative binomial" if self.model in ("bn", "spline_bn", "boosting_bn") else "Poisson"
 
 
 KERNELS = ("linear", "rbf", "laplacian", "exponential", "cauchy", "polynomial", "wavelet")
@@ -46,20 +49,24 @@ _REQUIRED_COLUMNS = frozenset((
     "split", "status", "converged", "runtime_seconds", "train_index_hash",
     "test_index_hash", *METRICS,
 ))
-_READ_COLUMNS = _REQUIRED_COLUMNS | {"model_name", "kernel", "inner_seed", "training_size", "test_size"}
+_READ_COLUMNS = _REQUIRED_COLUMNS | REFINEMENT_COLUMNS | {"model_name", "kernel", "inner_seed", "training_size", "test_size"}
 _FILE_PATTERN = re.compile(
     r"^splits_(?P<dataset>melanoma|breast_cancer|fosp_melanoma)_task\d+_"
-    r"(?P<model>mixture_cure|promotion_time|spline_poisson|spline_bn|poisson|bn)"
+    r"(?P<model>mixture_cure|promotion_time|spline_poisson|spline_bn|boosting_poisson|boosting_bn|poisson|bn)"
     r"(?:_kernel_(?P<kernel>[^/]+))?\.csv$"
 )
 
 
-def methods() -> tuple[ClinicalMethod, ...]:
-    """Use the same seven-kernel comparison for all clinical cohorts."""
+def methods(dataset="melanoma") -> tuple[ClinicalMethod, ...]:
+    """Use boosted models for melanoma; retain the other clinical jobs' designs."""
+    fitted = (
+        (ClinicalMethod("boosting_poisson"), ClinicalMethod("boosting_bn"))
+        if dataset == "melanoma" else
+        tuple(ClinicalMethod(model, kernel) for kernel in KERNELS for model in ("poisson", "bn"))
+    )
     return (
         ClinicalMethod("mixture_cure"), ClinicalMethod("promotion_time"),
-        ClinicalMethod("spline_poisson"), ClinicalMethod("spline_bn"),
-        *(ClinicalMethod(model, kernel) for kernel in KERNELS for model in ("poisson", "bn")),
+        ClinicalMethod("spline_poisson"), ClinicalMethod("spline_bn"), *fitted,
     )
 
 
@@ -94,7 +101,7 @@ class ClinicalResults:
             raise ValueError("dataset must be 'melanoma', 'breast-cancer', or 'fosp-melanoma'.")
         self.dataset = dataset
         self.results_dir = Path(results_dir).expanduser().resolve()
-        self.methods = methods()
+        self.methods = methods(dataset)
         self._paths: dict[ClinicalMethod, Path] = {}
         self._frames: dict[ClinicalMethod, pd.DataFrame] = {}
         if not self.results_dir.is_dir():
@@ -160,6 +167,7 @@ class ClinicalResults:
         frame["converged"] = pd.array(
             [_convergence(value, path) for value in frame["converged"]], dtype="boolean",
         )
+        validate_refinement(frame, path, _convergence)
         successful = frame["status"].eq("ok")
         if frame.loc[successful, "converged"].isna().any():
             raise ValueError(f"{path}: missing convergence status for a successful fit.")
@@ -232,6 +240,9 @@ class ClinicalResults:
             return float("nan"), float("nan")
         return float(values.mean()), float(values.max())
 
+    def refinement(self, method: ClinicalMethod):
+        return refinement_counts(self.frame(method))
+
 
 def _format_summary(values: tuple[float, float], digits: int) -> str:
     mean, spread = values
@@ -248,6 +259,15 @@ def render_performance_table(results: ClinicalResults, *, planned_splits: int) -
         "breast-cancer": "breast cancer cohort\nfrom Paraíba State, Brazil.",
         "fosp-melanoma": "FOSP melanoma cohort.",
     }[results.dataset]
+    refinement = {method: results.refinement(method) for method in results.methods}
+    show_refinement = any(value is not None for value in refinement.values())
+    refinement_note = (
+        "For boosted models, EM/growth convergence describes tree growth. "
+        "Refinement convergence is conditional on the selected fixed ensemble and is "
+        "reported among successful fits that attempted refinement. It does not establish "
+        "joint convergence; a dash means refinement was not run or was not recorded."
+        if show_refinement else ""
+    )
     lines = [
         r"\begin{table*}[tbp]",
         f"\\caption{{Predictive performance in {planned_splits} paired repeated holdouts of the {cohort}",
@@ -258,10 +278,12 @@ def render_performance_table(results: ClinicalResults, *, planned_splits: int) -
         r"in parentheses. Nonfinite measurements are excluded from each summary; a dash indicates an undefined value.",
         r"Uno's C-index uses negative restricted mean survival time as the risk score over the saved evaluation horizon,",
         r"with censoring weights estimated from the corresponding training split; larger values indicate better discrimination.",
+        refinement_note,
         "}", f"\\label{{tab:{results.dataset}-performance}}", r"\centering",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llccccc}", r"\hline",
-        r"Predictor & Count law & Converged & IPCW IBS &",
+        r"\begin{tabular}{" + ("llcccccc" if show_refinement else "llccccc") + "}", r"\hline",
+        ("Predictor & Count law & EM/growth conv. & Refinement conv. & IPCW IBS &"
+         if show_refinement else "Predictor & Count law & Converged & IPCW IBS &"),
         r"Uno's C-index & Mean cure prediction & Runtime (s) \\",
         r"\hline", "",
     ]
@@ -269,8 +291,15 @@ def render_performance_table(results: ClinicalResults, *, planned_splits: int) -
         if index in (2, 4):
             lines.extend((r"\hline", ""))
         converged, successful = results.convergence(method)
+        extra = []
+        if show_refinement:
+            values = refinement[method]
+            text = (f"{values['refinement_converged']}/{values['refinement_attempted']}"
+                    if values and values["refinement_attempted"] else "--")
+            extra = [f"& {text}"]
         lines.extend((
             method.predictor, f"& {method.count_law}", f"& {converged}/{successful}",
+            *extra,
             f"& {_format_summary(results.summary(method, 'integrated_brier'), 4)}",
             f"& {_format_summary(results.summary(method, 'uno_c_index'), 4)}",
             f"& {_format_summary(results.summary(method, 'mean_predicted_cure'), 3)}",

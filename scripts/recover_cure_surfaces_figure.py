@@ -18,9 +18,9 @@ from matplotlib.lines import Line2D
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = PROJECT_ROOT / "data" / "results"
+RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "gradient_boosting_refined"
 DIAGNOSTICS_DIR = RESULTS_DIR / "diagnostics"
-FIGURES_DIR = PROJECT_ROOT / "figures" / "review"
+FIGURES_DIR = PROJECT_ROOT / "figures" / "review" / "gradient_boosting_refined"
 PDF_FILE = FIGURES_DIR / "simulation_cure_surface_recovery.pdf"
 PNG_FILE = FIGURES_DIR / "simulation_cure_surface_recovery.png"
 
@@ -37,7 +37,7 @@ STYLE = {
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "savefig.facecolor": "white",
-    "svg.hashsalt": "ggkm-20260817",
+    "svg.hashsalt": "boosting-20260817",
 }
 INK = "#26343f"
 GRID_POINTS = 41
@@ -45,18 +45,13 @@ POINTS = GRID_POINTS**2
 SURFACES = (1, 2, 3)
 SURFACE_LABELS = {1: "Linear", 2: "Quadratic", 3: "Periodic"}
 
-# All four methods use the Poisson latent-count law, n=600, genpoisson.
+# Compare the boosted and spline predictors under both fitted count laws,
+# keeping the original generating distribution and sample size.
 METHODS = (
-    {"key": "linear", "title": "GG-KM linear", "model": "poisson", "kernel": "linear"},
-    {
-        "key": "spline", "title": "Additive spline",
-        "model": "spline_poisson", "kernel": "parametric",
-    },
-    {
-        "key": "polynomial", "title": "GG-KM polynomial",
-        "model": "poisson", "kernel": "polynomial",
-    },
-    {"key": "rbf", "title": "GG-KM RBF", "model": "poisson", "kernel": "rbf"},
+    {"key": "boosting_poisson", "title": "GB-Cure, P", "model": "boosting_poisson", "kernel": "parametric"},
+    {"key": "spline_poisson", "title": "Additive spline, P", "model": "spline_poisson", "kernel": "parametric"},
+    {"key": "boosting_bn", "title": "GB-Cure, NB", "model": "boosting_bn", "kernel": "parametric"},
+    {"key": "spline_bn", "title": "Additive spline, NB", "model": "spline_bn", "kernel": "parametric"},
 )
 
 PREDICTION_ALIASES = (
@@ -557,7 +552,7 @@ def main(results_dir=RESULTS_DIR, output_dir=FIGURES_DIR):
             figure.savefig(
                 pdf_file, bbox_inches="tight", pad_inches=0.04,
                 metadata={
-                    "Creator": "GG-KM simulation analysis",
+                    "Creator": "Gradient-boosted cure simulation analysis",
                     "CreationDate": None, "ModDate": None,
                 },
             )
@@ -589,7 +584,7 @@ def parse_args():
     )
     parser.add_argument(
         "--output-dir", type=Path, default=FIGURES_DIR,
-        help="Directory for the PDF and PNG figures (default: figures/review).",
+        help="Directory for the PDF and PNG figures (default: figures/review/gradient_boosting_refined).",
     )
     return parser.parse_args()
 

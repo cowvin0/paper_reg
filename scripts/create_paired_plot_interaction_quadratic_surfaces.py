@@ -1,8 +1,8 @@
-"""Plot paired RBF contrasts for the PCM interaction and radial scenarios.
+"""Plot paired gradient-boosting contrasts for the PCM interaction and radial scenarios.
 
 Run this script after the method 4 and 5 PCM experiments have saved their
-replication CSVs in ``data/results``. Figures and the plotted values are written
-to ``figures/review`` relative to the repository, regardless of the working
+replication CSVs in ``data/results/gradient_boosting_refined``. Figures and the plotted values are written
+to ``figures/review/gradient_boosting_refined`` relative to the repository, regardless of the working
 directory. The scenario labels follow the supplied figure specification.
 """
 
@@ -25,11 +25,11 @@ from matplotlib.ticker import MaxNLocator
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = PROJECT_ROOT / "data" / "results"
-OUTPUT_DIR = PROJECT_ROOT / "figures" / "review"
+RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "gradient_boosting_refined"
+OUTPUT_DIR = PROJECT_ROOT / "figures" / "review" / "gradient_boosting_refined"
 OUTPUT_STEM = (
     OUTPUT_DIR
-    / "highdim_rbf_vs_linear_spline_polynomial_paired_differences_with_auc"
+    / "highdim_boosting_vs_baselines_paired_differences_with_auc"
 )
 DATA_OUTPUT = OUTPUT_STEM.with_suffix(".csv")
 
@@ -42,14 +42,14 @@ GENERATING_LAWS = [
     ("nb025", "NB\n.25", 600),
     ("nb100", "NB\n1.00", 600),
 ]
-COMPARATOR_FAMILIES = ["GG-KM linear", "Spline", "GG-KM polynomial"]
+COMPARATOR_FAMILIES = ["Promotion time", "Spline", "Mixture cure"]
 COUNT_LAWS = ["P", "NB"]
 COLORS = {
-    "GG-KM linear": "#E65100",
+    "Promotion time": "#E65100",
     "Spline": "#00A976",
-    "GG-KM polynomial": "#DD62A4",
+    "Mixture cure": "#DD62A4",
 }
-MARKERS = {"GG-KM linear": "o", "Spline": "s", "GG-KM polynomial": "^"}
+MARKERS = {"Promotion time": "o", "Spline": "s", "Mixture cure": "^"}
 
 FILE_PATTERN = re.compile(
     r"^replications_task(?P<task>\d+)_"
@@ -210,7 +210,7 @@ def read_metric(path: Path, metric: str):
 
 
 def paired_difference(focal_path: Path, comparator_path: Path, *, metric: str):
-    """Return focal RBF minus comparator and its paired Monte Carlo interval."""
+    """Return focal boosting model minus comparator and its paired Monte Carlo interval."""
     focal, focal_has_id = read_metric(focal_path, metric)
     comparator, comparator_has_id = read_metric(comparator_path, metric)
     key = "replication_key" if focal_has_id and comparator_has_id else "row_index"
@@ -244,16 +244,15 @@ def paired_difference(focal_path: Path, comparator_path: Path, *, metric: str):
 
 
 def focal_model(count_law: str):
-    return ("poisson", "rbf") if count_law == "P" else ("bn", "rbf")
+    return ("boosting_poisson", "parametric") if count_law == "P" else ("boosting_bn", "parametric")
 
 
 def comparator_model(family: str, count_law: str):
-    model = "poisson" if count_law == "P" else "bn"
-    if family == "GG-KM linear":
-        return model, "linear"
-    if family == "GG-KM polynomial":
-        return model, "polynomial"
-    raise ValueError(f"Unknown GG-KM comparator family: {family}")
+    if family == "Promotion time":
+        return "promotion_time", "parametric"
+    if family == "Mixture cure":
+        return "mixture_cure", "parametric"
+    raise ValueError(f"Unknown comparator family: {family}")
 
 
 def calculate_plot_data(files: pd.DataFrame, *, metrics=("ibs", "rmse", "auc")) -> pd.DataFrame:
@@ -268,8 +267,6 @@ def calculate_plot_data(files: pd.DataFrame, *, metrics=("ibs", "rmse", "auc")) 
                     files, model=focal_model_name, kernel=focal_kernel, n=n,
                     surface_id=surface_id, generating=generating,
                 )
-                if "kernelrbf" not in focal_path.name:
-                    raise RuntimeError(f"Focal experiment is not RBF:\n{focal_path}")
                 for family in COMPARATOR_FAMILIES:
                     if family == "Spline":
                         comparator_path = locate_spline_file(
@@ -303,8 +300,6 @@ def calculate_plot_data(files: pd.DataFrame, *, metrics=("ibs", "rmse", "auc")) 
                             "comparator_file": comparator_path.name,
                         })
     plot_data = pd.DataFrame(records)
-    if not (plot_data["focal_kernel"] == "rbf").all():
-        raise RuntimeError("At least one plotted focal model is not RBF.")
     return plot_data
 
 
@@ -318,8 +313,7 @@ def print_audit(plot_data: pd.DataFrame) -> None:
         "display.max_rows", None, "display.max_columns", None, "display.width", 300,
     ):
         print(audit.to_string(index=False))
-    print("\nAll focal models use kernel='rbf':",
-          bool((plot_data["focal_kernel"] == "rbf").all()))
+    print("\nFocal models: gradient boosting with Poisson and NB latent counts.")
     print("\nPAIR COUNTS BY METRIC")
     print(plot_data.groupby(["metric", "comparator", "count_law"])["paired_n"]
           .agg(["min", "max"]).to_string())
@@ -440,7 +434,7 @@ def create_figure(
                         linewidth=1.3, marker=style["marker"], markersize=5.5,
                         markerfacecolor=style["markerfacecolor"],
                         markeredgecolor=style["markeredgecolor"],
-                        markeredgewidth=1.0, label=f"{family}, {count_law}",
+                        markeredgewidth=1.0, label=f"{family} / GB-{count_law}",
                     ))
             fig.legend(
                 handles=legend_handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
@@ -478,9 +472,9 @@ def main(results_dir: Path = RESULTS_DIR, output_dir: Path = OUTPUT_DIR) -> None
     for path in paths:
         print(f"{path.suffix[1:].upper()}: {path.resolve()}")
     print(f"Data: {data_output.resolve()}")
-    print("\nDefinition of every plotted contrast: RBF GG-KM - comparator")
-    print("Comparators: orange = GG-KM linear; green = spline; magenta = GG-KM polynomial")
-    print("IBS and RMSE differences < 0, AUC differences > 0: RBF GG-KM better")
+    print("\nDefinition of every plotted contrast: GB-Cure - comparator")
+    print("Comparators: orange = Promotion time; green = spline; magenta = Mixture cure")
+    print("IBS and RMSE differences < 0, AUC differences > 0: GB-Cure better")
     print("IBS and RMSE differences > 0, AUC differences < 0: comparator better")
     print("Error bars: +/- 1.96 paired Monte Carlo SE")
 
@@ -489,11 +483,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--results-dir", type=Path, default=RESULTS_DIR,
-        help="Directory containing PCM replication CSVs (default: data/results).",
+        help="Directory containing PCM replication CSVs (default: data/results/gradient_boosting_refined).",
     )
     parser.add_argument(
         "--output-dir", type=Path, default=OUTPUT_DIR,
-        help="Directory for figures and plotted values (default: figures/review).",
+        help="Directory for figures and plotted values (default: figures/review/gradient_boosting_refined).",
     )
     args = parser.parse_args()
     main(results_dir=args.results_dir, output_dir=args.output_dir)

@@ -17,6 +17,7 @@ from scipy.stats import gengamma
 from evaluate.simulated_data import cure_probability
 from scripts import run_pcm_experiment as pcm
 from scripts.experiment_utils.artifacts import atomic_write_json
+from scripts.experiment_utils import models as experiment_models
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -110,6 +111,8 @@ def build_design(phase="final", *, replications=None, seed=None):
         "skcure.ggkm", "skcure._em", "skcure._latent", "skcure._latency",
         "skcure.distributions.generalized_gamma", "skcure.utils.kernels",
     )
+    # This frozen GGKM study is independent of the main boosting experiments.
+    legacy_models = experiment_models.make_model_registry(negative_binomial_max_em_iter=10000)
     payload = {
         "schema_version": 1, "study": "ggkm-latent-count-robustness", "phase": phase,
         "replications": replications, "master_seed": seed,
@@ -118,8 +121,8 @@ def build_design(phase="final", *, replications=None, seed=None):
         "mixture_weight": MIXTURE_WEIGHT, "mixture_rate_ratio": MIXTURE_RATE_RATIO,
         "truths": TRUTHS, "cases": build_experiments(), "fit_models": FIT_MODELS,
         "fixed_latency_diagnostic_n": 600, "kernel": "rbf",
-        "parameter_grids": {name: pcm.parameter_grid(name, "rbf") for name in FIT_MODELS},
-        "estimator_parameters": {name: pcm.MODELS[name]().get_params(deep=False) for name in FIT_MODELS},
+        "parameter_grids": {name: experiment_models.pcm_parameter_grid(name, "rbf", kernel_models=experiment_models.KERNEL_MODEL_NAMES, binomial_k=BINOMIAL_K) for name in FIT_MODELS},
+        "estimator_parameters": {name: legacy_models[name]().get_params(deep=False) for name in FIT_MODELS},
         "test_size": pcm.TEST_SIZE, "inner_splits": pcm.N_INNER_SPLITS,
         "inner_grid_points": pcm.INNER_GRID_POINTS, "outer_grid_points": pcm.OUTER_GRID_POINTS,
         "observed_time_quantile": 0.90, "minimum_censoring_survival": 0.05,

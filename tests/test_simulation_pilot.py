@@ -56,10 +56,10 @@ def _frame(cell, *, failures=1, scale=1.0):
 
 def _save_cells(monkeypatch, design, results_dir, *, failures=1, scale=1.0, limit=None):
     cells = design["cells"] if limit is None else design["cells"][:limit]
-    lookup = {(cell["model_name"], cell["kernel"]): cell for cell in design["cells"]}
+    lookup = {(cell["model_name"], cell["kernel"], cell["n"], cell["method"]): cell for cell in design["cells"]}
 
     def fit(**kwargs):
-        cell = lookup[(kwargs["estimator_name"], kwargs["kernel"])]
+        cell = lookup[(kwargs["estimator_name"], kwargs["kernel"], kwargs["n"], kwargs["method"])]
         return _frame(cell, failures=failures, scale=scale)
 
     monkeypatch.setattr(pcm, "monte_carlo_pcm", fit)
@@ -76,11 +76,12 @@ def test_pilot_uses_every_primary_scenario_and_reported_configuration_exactly_on
     ]
     expected = {(scenario, method) for scenario in PRIMARY_SCENARIOS for method in ALL_METHODS}
 
-    assert len(cells) == 324
-    assert len(PRIMARY_SCENARIOS) == len(ALL_METHODS) == 18
+    assert len(cells) == 108
+    assert len(PRIMARY_SCENARIOS) == 18
+    assert len(ALL_METHODS) == 6
     assert set(combinations) == expected
     assert all(count == 1 for count in Counter(combinations).values())
-    assert [cell["task_id"] for cell in cells] == list(range(324))
+    assert [cell["task_id"] for cell in cells] == list(range(108))
     source = pcm.build_experiments()
     for cell in cells:
         assert {key: cell[key] for key in source[cell["source_task_id"]]} == source[cell["source_task_id"]]

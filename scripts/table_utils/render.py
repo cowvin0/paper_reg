@@ -13,51 +13,37 @@ SURFACE_NAMES = {
     1: "Linear", 2: "Quadratic", 3: "Periodic", 4: "Interaction", 5: "Radial",
 }
 GENERATING_NAMES = {"poisson": "P", "nb025": "NB(0.25)", "nb100": "NB(1.00)"}
-KERNEL_NAMES = {
-    "linear": "linear", "rbf": "RBF", "laplacian": "Laplacian",
-    "exponential": "exponential", "cauchy": "Cauchy",
-    "polynomial": "polynomial", "wavelet": "wavelet",
-}
-KERNEL_ABBREVIATIONS = {
-    "linear": "lin", "rbf": "RBF", "laplacian": "lap",
-    "exponential": "exp", "cauchy": "cau", "polynomial": "poly", "wavelet": "wav",
-}
 METRIC_NAMES = {
     "test_ibs": "IPCW integrated Brier score", "cure_rmse": "Cure RMSE",
     "test_auc": "Cure AUC", "test_cindex": "Uno's C-index",
 }
 METRIC_ALIASES = {"ibs": "test_ibs", "cure_auc": "test_auc", "uno_c_index": "test_cindex"}
 
-_KERNEL_LEGEND = (
-    "lin, RBF, lap, exp, cau, poly, and wav denote the linear, radial-basis, "
-    "Laplacian, exponential, Cauchy, polynomial, and wavelet kernels."
-)
 _MISSING_ESTIMATE_NOTE = (
     "A dash indicates an unavailable estimate or Monte Carlo standard error. "
     "Standard errors require at least two finite replications."
 )
 _PRIMARY_BEST_CAPTION = """Best observed mean predictive performance in each simulation scenario
-among Poisson and negative-binomial GG-KM and spline models.
+among Poisson and negative-binomial gradient-boosting cure and spline models.
 For IPCW IBS and cure RMSE, smaller values are better, whereas for Uno's C-index,
 larger values are better. Parenthesized values are Monte Carlo standard errors.
 The displayed optimum is a descriptive comparison and is not a claim of
 superiority when paired uncertainty includes zero.
-GG, Spl, P, and NB denote generalized-gamma kernel machine, spline,
+GB, Spl, P, and NB denote gradient boosting, spline,
 Poisson, and negative binomial, respectively.
-For GG-KM fits, the selected kernel is shown in parentheses."""
+"""
 _HIGHDIM_BEST_CAPTION = """Best observed mean predictive performance in each high-dimensional simulation
 scenario. For IPCW IBS and cure RMSE, smaller values are better, whereas for
 Uno's C-index, larger values are better. Parenthesized values are Monte Carlo
-standard errors. The comparison includes Poisson and negative-binomial GG-KM
+standard errors. The comparison includes Poisson and negative-binomial gradient-boosting cure
 models, Poisson and negative-binomial spline models, the mixture-cure model,
 and the promotion-time model. Int and Rad denote Interaction and Radial
-surfaces, respectively. GG, Spl, P, and NB denote generalized-gamma kernel
-machine, spline, Poisson, and negative binomial, respectively. For GG-KM fits,
-the selected kernel is shown in parentheses."""
+surfaces, respectively. GB, Spl, P, and NB denote gradient boosting, spline,
+Poisson, and negative binomial, respectively."""
 _REGRET_CAPTION = r"""Paired regret and descriptive rank summaries over the 18 primary simulation
 scenarios for the Poisson and negative-binomial models.
-The comparison is restricted to spline models and GG-KM models using the RBF
-kernel. Within each scenario and metric, the reference is the retained method
+The comparison is restricted to spline models and gradient-boosting cure models. Within each scenario and metric,
+the reference is the retained method
 with the best finite mean. For IPCW integrated Brier score and cure RMSE,
 regret is the method value minus the reference value; for Uno's C-index, regret is
 the reference value minus the method value, so that smaller regret is better
@@ -121,14 +107,8 @@ def _scenario_cells(scenario: Scenario) -> list[str]:
 
 
 def _compact_method(method: Method, *, best: bool = False, primary: bool = True) -> str:
-    if method.model in {"poisson", "bn"}:
-        prefix = "GG-P" if method.model == "poisson" else "GG-NB"
-        if best:
-            kernel = method.kernel
-            if primary and kernel == "polynomial":
-                kernel = "poly"
-            return f"{prefix} ({kernel})"
-        return f"{prefix} {KERNEL_ABBREVIATIONS[method.kernel]}"
+    if method.model in {"boosting_poisson", "boosting_bn"}:
+        return "GB-P" if method.model == "boosting_poisson" else "GB-NB"
     return {
         "spline_poisson": "Spl-P", "spline_bn": "Spl-NB",
         "promotion_time": "PT", "mixture_cure": "Mix",
@@ -136,10 +116,9 @@ def _compact_method(method: Method, *, best: bool = False, primary: bool = True)
 
 
 def _long_method(method: Method, *, diagnostics: bool = False) -> str:
-    if method.model in {"poisson", "bn"}:
-        law = "Poisson" if method.model == "poisson" else "Negative binomial"
-        kernel = KERNEL_NAMES[method.kernel]
-        return f"GG-KM {law} -- {kernel}" if diagnostics else f"GG-KM {law} ({kernel})"
+    if method.model in {"boosting_poisson", "boosting_bn"}:
+        law = "Poisson" if method.model == "boosting_poisson" else "Negative binomial"
+        return f"GB-Cure {law}"
     return {
         "spline_poisson": "Spline Poisson", "spline_bn": "Spline Negative binomial",
         "promotion_time": "Promotion time", "mixture_cure": "Mixture cure",
@@ -165,21 +144,21 @@ def _metric_caption(metric: str, *, primary: bool, poisson: bool, planned: int) 
         raise ValueError(f"Unsupported metric table: {metric!r}")
     if poisson:
         included = (
-            "This table includes all Poisson GG-KM kernel specifications, the Poisson spline, "
-            "the promotion-time model, and the mixture-cure model. GG, P, Spl, PT, and Mix "
-            "denote GG-KM, Poisson, spline, promotion time, and mixture cure, respectively; "
+            "This table includes the Poisson gradient-boosting cure model, the Poisson spline, "
+            "the promotion-time model, and the mixture-cure model. GB, P, Spl, PT, and Mix "
+            "denote gradient boosting, Poisson, spline, promotion time, and mixture cure, respectively. "
         )
     else:
         included = (
-            "This table includes all negative-binomial GG-KM kernel specifications and the "
-            "negative-binomial spline. GG, NB, and Spl denote GG-KM, negative binomial, "
-            "and spline, respectively; "
+            "This table includes the negative-binomial gradient-boosting cure model and the "
+            "negative-binomial spline. GB, NB, and Spl denote gradient boosting, negative binomial, "
+            "and spline, respectively. "
         )
     return (
         f"{introduction}, with Monte Carlo standard errors in parentheses.\n"
         "Means and Monte Carlo standard errors are computed over successful replications\n"
         f"with finite metric values, out of {planned} planned replications per\n"
-        f"scenario-method configuration. {explanation}\n{included}{_KERNEL_LEGEND}\n"
+        f"scenario-method configuration. {explanation}\n{included}\n"
         f"{_MISSING_ESTIMATE_NOTE}"
     )
 
@@ -292,32 +271,52 @@ def render_diagnostics_table(
         "that the dispersion parameter is not applicable. Runtime over all recorded fits\n"
         "is the mean with the maximum in parentheses, in seconds."
     )
-    prefix = "simulation" if primary else "highdim"
-    lines = _begin_table(caption, [f"tab:supp-{prefix}-diagnostics"], "lcccccc")
-    lines.extend([
-        _row(["Method", "Converged", "Successful nonconverged", "Failed", "Latency bound", r"$\phi$ low", "Runtime (s)"]),
-        r"\hline",
-    ])
     groups = [
-        [m for m in ALL_METHODS if m.model == "poisson"],
-        [m for m in ALL_METHODS if m.model == "bn"],
+        [m for m in ALL_METHODS if m.model == "boosting_poisson"],
+        [m for m in ALL_METHODS if m.model == "boosting_bn"],
         [Method(name, "parametric") for name in ("spline_poisson", "spline_bn", "promotion_time", "mixture_cure")],
     ]
+    diagnostics = {
+        method: results.diagnostics(
+            scenarios, method, latency_lower_bound=latency_lower_bound,
+            phi_lower_bound=phi_lower_bound,
+        )
+        for group in groups for method in group
+    }
+    show_refinement = any("refinement_attempted" in values for values in diagnostics.values())
+    if show_refinement:
+        caption += (
+            " For boosted models, EM/growth convergence and nonconvergence refer to the "
+            "tree-growing phase. Refinement convergence is reported among successful fits "
+            "that attempted parameter-only refinement with the selected ensemble fixed. "
+            "It does not establish joint convergence; a dash means no refinement was "
+            "performed or no refinement diagnostics were recorded."
+        )
+    prefix = "simulation" if primary else "highdim"
+    lines = _begin_table(caption, [f"tab:supp-{prefix}-diagnostics"], "lccccccc" if show_refinement else "lcccccc")
+    headers = (["Method", "EM/growth conv.", "Refinement conv.", "EM/growth nonconv."]
+               if show_refinement else ["Method", "Converged", "Successful nonconverged"])
+    lines.extend([
+        _row(headers + ["Failed", "Latency bound", r"$\phi$ low", "Runtime (s)"]),
+        r"\hline",
+    ])
     for group_index, methods in enumerate(groups):
         if group_index:
             lines.append(r"\hline")
         for method in methods:
-            values = results.diagnostics(
-                scenarios, method, latency_lower_bound=latency_lower_bound,
-                phi_lower_bound=phi_lower_bound,
-            )
-            phi = str(values["phi_bound"]) if method.model in {"bn", "spline_bn"} else "--"
+            values = diagnostics[method]
+            phi = str(values["phi_bound"]) if method.model in {"boosting_bn", "spline_bn"} else "--"
             runtime = _number(values["runtime_mean"], 2)
             if runtime != "--":
                 runtime += f" ({_number(values['runtime_max'], 2)})"
+            refinement = []
+            if show_refinement:
+                count = values.get("refinement_attempted", 0)
+                refinement = [f"{values['refinement_converged']}/{count}" if count else "--"]
             lines.append(_row([
                 _long_method(method, diagnostics=True),
                 f"{values['converged']}/{values['total']}",
+                *refinement,
                 str(values["nonconverged"]), str(values["failed"]),
                 str(values["latency_bound"]), phi, runtime,
             ]))

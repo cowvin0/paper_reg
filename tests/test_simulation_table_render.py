@@ -30,6 +30,23 @@ class FakeResults:
         )
 
 
+def test_refined_simulation_diagnostics_have_a_distinct_conditional_column():
+    class RefinedResults(FakeResults):
+        def diagnostics(self, scenarios, method, **bounds):
+            values = super().diagnostics(scenarios, method, **bounds)
+            if method.model.startswith("boosting_"):
+                values.update(converged=0, nonconverged=8, refinement_attempted=8,
+                              refinement_converged=7, refinement_limited=1)
+            return values
+
+    text = render_diagnostics_table(RefinedResults(), (Scenario(1, "poisson", 300),), primary=True)
+    assert r"\begin{tabular}{lccccccc}" in text
+    assert "Refinement conv." in text
+    row = next(line for line in text.splitlines() if line.startswith("GB-Cure Poisson &"))
+    assert row.split(" & ")[1:5] == ["0/10", "7/8", "8", "2"]
+    assert "does not establish joint convergence" in text
+
+
 def _data_rows(latex):
     return [
         line.removesuffix(r" \\").split(" & ")
@@ -52,15 +69,13 @@ def test_metric_tables_preserve_labels_columns_and_scenario_order(primary, prefi
         f"tab:supp-{prefix}-{suffix}-poisson",
         f"tab:supp-{prefix}-{suffix}-negative-binomial",
     ]
-    assert re.findall(r"\\begin\{tabular\}\{([^}]+)\}", output) == ["lllrrrrrrrrrr", "lllrrrrrrrr"]
+    assert re.findall(r"\\begin\{tabular\}\{([^}]+)\}", output) == ["lllrrrr", "lllrr"]
     headers = [line for line in output.splitlines() if line.startswith("True surface &")]
     assert headers[0].removesuffix(r" \\").split(" & ") == [
-        "True surface", "Generating law", "$n$", "GG-P lin", "GG-P RBF", "GG-P lap",
-        "GG-P exp", "GG-P cau", "GG-P poly", "GG-P wav", "Spl-P", "PT", "Mix",
+        "True surface", "Generating law", "$n$", "GB-P", "Spl-P", "PT", "Mix",
     ]
     assert headers[1].removesuffix(r" \\").split(" & ") == [
-        "True surface", "Generating law", "$n$", "GG-NB lin", "GG-NB RBF", "GG-NB lap",
-        "GG-NB exp", "GG-NB cau", "GG-NB poly", "GG-NB wav", "Spl-NB",
+        "True surface", "Generating law", "$n$", "GB-NB", "Spl-NB",
     ]
     first_surface, second_surface = ("Quadratic", "Linear") if primary else ("Radial", "Interaction")
     assert [row[:3] for row in _data_rows(output)] == [
@@ -68,11 +83,11 @@ def test_metric_tables_preserve_labels_columns_and_scenario_order(primary, prefi
         [first_surface, "NB(1.00)", "600"], [second_surface, "P", "300"],
     ]
     assert output.count("37 planned replications") == 2
-    assert len({method for _, method, _ in results.summary_calls}) == 18
+    assert len({method for _, method, _ in results.summary_calls}) == 6
 
 
 @pytest.mark.parametrize("primary,expected_count,label", [
-    (True, 16, "tab:simulation-best"), (False, 18, "tab:highdim-best"),
+    (True, 4, "tab:simulation-best"), (False, 6, "tab:highdim-best"),
 ])
 def test_best_table_compares_existing_model_set(primary, expected_count, label):
     promotion = Method("promotion_time", "parametric")
@@ -93,44 +108,38 @@ def test_best_table_compares_existing_model_set(primary, expected_count, label):
     assert r"\begin{tabular}{lllccc}" in output
     assert "AUC" not in output
     if primary:
-        assert _data_rows(output)[0][3:] == ["GG-P (linear): 0.5000 (0.0100)"] * 3
+        assert _data_rows(output)[0][3:] == ["GB-P: 0.5000 (0.0100)"] * 3
         assert r"\small" in output
         assert r"\resizebox{\textwidth}{!}" in output
     else:
         assert _data_rows(output)[0][3:] == [
             "PT: 0.0100 (0.0020)", "Mix: 0.0200 (0.0030)",
-            "GG-P (linear): 0.5000 (0.0100)",
+            "GB-P: 0.5000 (0.0100)",
         ]
         assert r"\resizebox{\textwidth}{!}" in output
 
 
-@pytest.mark.parametrize("primary,kernel_name", [(True, "poly"), (False, "polynomial")])
-def test_best_selection_uses_unrounded_means_and_metric_direction(primary, kernel_name):
-    p_linear, nb_linear = Method("poisson", "linear"), Method("bn", "linear")
-    p_poly, nb_poly = Method("poisson", "polynomial"), Method("bn", "polynomial")
+@pytest.mark.parametrize("primary", [True, False])
+def test_best_selection_uses_unrounded_means_and_metric_direction(primary):
+    p_model, nb_model = Method("boosting_poisson", "parametric"), Method("boosting_bn", "parametric")
+    p_spline, nb_spline = Method("spline_poisson", "parametric"), Method("spline_bn", "parametric")
     results = FakeResults({
-        (p_linear, "test_ibs"): (0.200049, 0.001, 3),
-        (nb_linear, "test_ibs"): (0.200041, 0.002, 3),
-        (p_poly, "cure_rmse"): (0.100049, 0.003, 3),
-        (nb_poly, "cure_rmse"): (0.100041, 0.004, 3),
-        (p_poly, "test_auc"): (0.700041, 0.005, 3),
-        (nb_poly, "test_auc"): (0.700049, 0.006, 3),
-        (nb_linear, "test_cindex"): (0.900049, 0.007, 3),
+        (p_model, "test_ibs"): (0.200049, 0.001, 3),
+        (nb_model, "test_ibs"): (0.200041, 0.002, 3),
+        (p_spline, "cure_rmse"): (0.100049, 0.003, 3),
+        (nb_spline, "cure_rmse"): (0.100041, 0.004, 3),
+        (nb_model, "test_cindex"): (0.900049, 0.007, 3),
     })
-
     output = render_best_table(results, (Scenario(1 if primary else 4, "poisson", 300),), primary=primary)
-
     assert _data_rows(output)[0][3:] == [
-        "GG-NB (linear): 0.2000 (0.0020)",
-        f"GG-NB ({kernel_name}): 0.1000 (0.0040)",
-        "GG-NB (linear): 0.9000 (0.0070)",
+        "GB-NB: 0.2000 (0.0020)", "Spl-NB: 0.1000 (0.0040)", "GB-NB: 0.9000 (0.0070)",
     ]
 
 
 def test_missing_means_and_single_replication_mcse_are_explained():
     class SparseResults(FakeResults):
         def summary(self, scenario, method, metric):
-            if method == Method("poisson", "rbf") and metric not in {"test_auc", "test_cindex"}:
+            if method == Method("boosting_poisson", "parametric") and metric not in {"test_auc", "test_cindex"}:
                 return (0.2, float("nan"), 1)
             return (float("nan"), float("nan"), 0)
 
@@ -138,9 +147,9 @@ def test_missing_means_and_single_replication_mcse_are_explained():
     metric_table = render_metric_tables(SparseResults(), scenarios, "test_ibs", primary=True)
     best_table = render_best_table(SparseResults(), scenarios, primary=True)
 
-    assert _data_rows(metric_table)[0][3:5] == ["--", "0.2000 (--)"]
+    assert _data_rows(metric_table)[0][3:5] == ["0.2000 (--)", "--"]
     assert _data_rows(best_table)[0][3:] == [
-        "GG-P (rbf): 0.2000 (--)", "GG-P (rbf): 0.2000 (--)", "--",
+        "GB-P: 0.2000 (--)", "GB-P: 0.2000 (--)", "--",
     ]
     for output in (metric_table, best_table):
         assert "unavailable estimate or Monte Carlo standard error" in output
@@ -149,7 +158,7 @@ def test_missing_means_and_single_replication_mcse_are_explained():
 
 
 @pytest.mark.parametrize("primary,prefix", [(True, "simulation"), (False, "highdim")])
-def test_diagnostics_preserve_all18_method_order_and_actual_denominators(primary, prefix):
+def test_diagnostics_preserve_all_six_method_order_and_actual_denominators(primary, prefix):
     scenarios = (Scenario(1 if primary else 4, "poisson", 300), Scenario(2 if primary else 5, "nb025", 600))
     results = FakeResults()
 
@@ -158,15 +167,10 @@ def test_diagnostics_preserve_all18_method_order_and_actual_denominators(primary
         latency_lower_bound=2e-5, phi_lower_bound=3e-8,
     )
 
-    rows = [line.split(" & ") for line in output.splitlines() if line.startswith(("GG-KM ", "Spline ", "Promotion time &", "Mixture cure &"))]
+    rows = [line.split(" & ") for line in output.splitlines() if line.startswith(("GB-Cure ", "Spline ", "Promotion time &", "Mixture cure &"))]
     assert [row[0] for row in rows] == [
-        "GG-KM Poisson -- linear", "GG-KM Poisson -- RBF", "GG-KM Poisson -- Laplacian",
-        "GG-KM Poisson -- exponential", "GG-KM Poisson -- Cauchy", "GG-KM Poisson -- polynomial",
-        "GG-KM Poisson -- wavelet", "GG-KM Negative binomial -- linear",
-        "GG-KM Negative binomial -- RBF", "GG-KM Negative binomial -- Laplacian",
-        "GG-KM Negative binomial -- exponential", "GG-KM Negative binomial -- Cauchy",
-        "GG-KM Negative binomial -- polynomial", "GG-KM Negative binomial -- wavelet",
-        "Spline Poisson", "Spline Negative binomial", "Promotion time", "Mixture cure",
+        "GB-Cure Poisson", "GB-Cure Negative binomial", "Spline Poisson",
+        "Spline Negative binomial", "Promotion time", "Mixture cure",
     ]
     assert re.findall(r"\\label\{([^}]+)\}", output) == [f"tab:supp-{prefix}-diagnostics"]
     assert r"\begin{tabular}{lcccccc}" in output
@@ -175,7 +179,7 @@ def test_diagnostics_preserve_all18_method_order_and_actual_denominators(primary
     assert r"$2 \times 10^{-5}$" in output
     assert r"$3 \times 10^{-8}$" in output
     assert rows[0][1:] == ["7/10", "1", "2", "3", "--", r"1.23 (5.68) \\"]
-    assert rows[7][5] == "4"
-    assert len(results.diagnostic_calls) == 18
+    assert rows[1][5] == "4"
+    assert len(results.diagnostic_calls) == 6
     assert all(call[0] == scenarios for call in results.diagnostic_calls)
     assert all(call[2] == {"latency_lower_bound": 2e-5, "phi_lower_bound": 3e-8} for call in results.diagnostic_calls)

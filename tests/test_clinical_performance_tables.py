@@ -15,6 +15,17 @@ from scripts.table_utils.clinical import ClinicalMethod, ClinicalResults, method
 METHOD = ClinicalMethod("mixture_cure")
 
 
+def _with_refinement(frame):
+    frame = frame.copy()
+    frame["converged"] = False
+    frame["refinement_enabled"] = True
+    frame["refinement_attempted"] = [True, True, False, True]
+    frame["refinement_convergence_verified"] = [True, True, False, False]
+    frame["refinement_iterations"] = [6, 1, 0, 1000]
+    frame["refinement_termination_reason"] = ["converged", "converged", "not_run", "max_refinement_iter"]
+    return frame
+
+
 def _frame(method=METHOD):
     return pd.DataFrame({
         "split": [2, 0, 1, 3],
@@ -44,7 +55,7 @@ def _write(directory, *, dataset="melanoma", method=METHOD, frame=None, task=0):
 
 
 def _complete(directory, *, dataset="melanoma"):
-    for task, method in enumerate(methods()):
+    for task, method in enumerate(methods(dataset)):
         _write(directory, dataset=dataset, method=method, task=task)
     return ClinicalResults(directory, dataset)
 
@@ -159,11 +170,49 @@ def test_complete_validation_infers_planned_splits_and_keeps_failed_fits(tmp_pat
     results = _complete(tmp_path)
     assert results.validate() == 4
     assert results.validate(4) == 4
-    assert len(results.methods) == 18
+    assert len(results.methods) == 6
     with pytest.raises(ValueError, match="expected 50 planned splits"):
         results.validate(50)
     with pytest.raises(ValueError, match="positive integer"):
         results.validate(0)
+
+
+def test_refined_clinical_tables_show_conditional_convergence_separately(tmp_path):
+    previous = _complete(tmp_path)
+    for method in previous.methods:
+        if method.model.startswith("boosting_"):
+            path = previous.path(method)
+            _with_refinement(pd.read_csv(path)).to_csv(path, index=False)
+    results = ClinicalResults(tmp_path, "melanoma")
+    method = ClinicalMethod("boosting_poisson")
+    assert results.validate() == 4
+    assert results.convergence(method) == (0, 3)
+    assert results.refinement(method) == {
+        "refinement_attempted": 3, "refinement_converged": 2, "refinement_limited": 1,
+    }
+    text = render_performance_table(results, planned_splits=4)
+    assert r"\begin{tabular}{llcccccc}" in text
+    assert "Refinement conv." in text
+    assert "Gradient boosting\n& Poisson\n& 0/3\n& 2/3" in text
+    assert "does not establish joint convergence" in text
+
+
+@pytest.mark.parametrize("damage", ["partial", "negative_iterations", "missing_flag", "inconsistent_flag"])
+def test_new_refinement_metadata_cannot_silently_invent_convergence(tmp_path, damage):
+    method = ClinicalMethod("boosting_poisson")
+    frame = _with_refinement(_frame(method))
+    if damage == "partial":
+        frame = frame.drop(columns="refinement_iterations")
+    elif damage == "negative_iterations":
+        frame.loc[0, "refinement_iterations"] = -1
+    elif damage == "missing_flag":
+        frame["refinement_convergence_verified"] = frame["refinement_convergence_verified"].astype(object)
+        frame.loc[0, "refinement_convergence_verified"] = np.nan
+    else:
+        frame.loc[0, "refinement_attempted"] = False
+    _write(tmp_path, method=method, frame=frame)
+    with pytest.raises(ValueError, match="refinement"):
+        ClinicalResults(tmp_path, "melanoma").frame(method)
 
 
 def test_incomplete_configuration_missing_method_and_shifted_ids_fail(tmp_path):
@@ -185,7 +234,7 @@ def test_incomplete_configuration_missing_method_and_shifted_ids_fail(tmp_path):
 @pytest.mark.parametrize("column", ["train_index_hash", "test_index_hash", "inner_seed", "training_size", "test_size"])
 def test_same_split_must_be_paired_across_every_method(tmp_path, column):
     results = _complete(tmp_path)
-    method = ClinicalMethod("bn", "wavelet")
+    method = ClinicalMethod("boosting_bn")
     path = results.path(method)
     frame = pd.read_csv(path)
     frame.loc[0, column] = "different" if column.endswith("hash") else 999
@@ -204,10 +253,10 @@ def test_render_preserves_labels_columns_order_precision_and_sd(tmp_path):
     assert "4 paired repeated holdouts" in text
     assert "sample split standard deviations" in text
     assert "Runtime is the mean across successful fits" in text
-    assert text.count("& 2/3\n& 0.2000 (0.1414)\n& 0.7000 (0.1414)\n& 0.400 (0.200)\n& 2.33 (4.00)") == 18
+    assert text.count("& 2/3\n& 0.2000 (0.1414)\n& 0.7000 (0.1414)\n& 0.400 (0.200)\n& 2.33 (4.00)") == 6
     assert text.index("Mixture cure\n& Mixture cure") < text.index("Promotion time\n& Poisson")
-    assert text.index("Spline\n& Negative binomial") < text.index("GG-KM (linear)")
-    assert text.index("GG-KM (Cauchy)") < text.index("GG-KM (polynomial)") < text.index("GG-KM (wavelet)")
+    assert text.index("Spline\n& Negative binomial") < text.index("Gradient boosting")
+    assert "GG-KM" not in text
     assert "sigmoid" not in text
     assert text.count(r"\hline") == 5
 

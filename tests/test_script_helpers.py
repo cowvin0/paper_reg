@@ -24,15 +24,14 @@ def test_breast_cancer_rejects_sigmoid_and_retains_em_limit():
     assert all(item["K_bin"] == 1 for item in candidates)
 
 
-def test_melanoma_retains_extra_wavelet_scale_and_rejects_sigmoid():
+def test_melanoma_boosting_grid_and_nb_estimated_dispersion():
     script = runner("melanoma")
-    candidates = script.kernel_parameter_grid("poisson", "wavelet")
-
-    assert [item["A"] for item in candidates] == [0.5, 0.5, 1.0, 1.0, 2.0, 2.0, 10, 10, 15, 15, 20, 20]
-    assert "negative_binomial_max_em_iter" not in script.MODELS["bn"].keywords
-    assert "sigmoid" not in script.KERNELS
-    with pytest.raises(ValueError, match="^Unknown kernel: sigmoid$"):
-        script.kernel_parameter_grid("poisson", "sigmoid")
+    assert script.MODELS["boosting_bn"]().phi is None
+    assert script.MODELS["boosting_bn"]().max_em_iter == 10000
+    assert script.BOOSTING_PARAMETER_GRID == [
+        {"learning_rate": rate, "max_depth": depth, "n_estimators": trees}
+        for rate in (0.025, 0.05, 0.10) for depth in (1, 2, 3) for trees in (50, 100, 200)
+    ]
 
 
 @pytest.mark.parametrize("model_name", ["spline_poisson", "spline_bn"])
@@ -56,7 +55,7 @@ def test_pcm_retains_distinct_spline_penalties(model_name):
         ]
 
 
-@pytest.mark.parametrize("dataset", ["breast_cancer", "melanoma", "fosp_melanoma"])
+@pytest.mark.parametrize("dataset", ["breast_cancer", "fosp_melanoma"])
 def test_clinical_grids_use_current_runner_settings(monkeypatch, dataset):
     script = runner(dataset)
     for name, value in (
@@ -90,13 +89,10 @@ def test_clinical_grids_use_current_runner_settings(monkeypatch, dataset):
         script.kernel_parameter_grid("poisson", "sigmoid")
 
 
-def test_pcm_grid_uses_current_model_settings(monkeypatch):
+def test_pcm_grid_uses_boosting_parameters_without_kernel_candidates():
     script = runner("pcm")
-    monkeypatch.setattr(script, "BINOMIAL_K", 7)
-    assert script.parameter_grid("binomial", "linear")[0]["K_bin"] == 7
-
-    monkeypatch.setattr(script, "KERNEL_MODELS", set())
-    assert script.parameter_grid("binomial", "linear") == [{}]
+    for model in ("boosting_poisson", "boosting_bn"):
+        assert script.parameter_grid(model, None) == runner("melanoma").BOOSTING_PARAMETER_GRID
 
 
 @pytest.mark.parametrize("dataset", ["breast_cancer", "melanoma", "fosp_melanoma"])

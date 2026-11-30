@@ -13,8 +13,8 @@ from sklearn.model_selection import StratifiedShuffleSplit
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = PROJECT_ROOT / "data" / "melanoma.csv"
-RESULTS_DIR = PROJECT_ROOT / "data" / "melanoma_results" / "grid_search"
-OUTPUT_DIR = PROJECT_ROOT / "figures" / "review"
+RESULTS_DIR = PROJECT_ROOT / "data" / "melanoma_results" / "grid_search" / "gradient_boosting_refined"
+OUTPUT_DIR = PROJECT_ROOT / "figures" / "review" / "gradient_boosting_refined"
 
 N_OUTER_SPLITS = 50
 OUTER_TEST_SIZE = 62

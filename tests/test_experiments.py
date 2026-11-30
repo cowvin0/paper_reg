@@ -14,6 +14,7 @@ from evaluate.simulated_data import simulate_pcm
 from models import SplineNegativeBinomialModel, SplinePoissonModel
 from skcure.base import BaseCureEstimator
 from skcure.ggkm import GGKM
+from skcure.ensemble import GradientBoostingCure
 from skcure.linear_model import MixtureCure, PromotionTimeCure
 
 SCRIPT_NAMES = (
@@ -39,14 +40,15 @@ SMALL_PARAMS = {
 def test_paper_entrypoint_registries_import(script_name):
     script = importlib.import_module(f"scripts.{script_name}")
     # script = importlib.import_module(f"ggkm_paper.scripts.{script_name}")
-    for name, distribution in (
-        ("bernoulli", "binomial"),
-        ("binomial", "binomial"),
-        ("poisson", "poisson"),
-        ("bn", "negative_binomial"),
-    ):
+    if script_name == "run_breast_cancer_experiment":
+        cases = (("bernoulli", "binomial"), ("binomial", "binomial"), ("poisson", "poisson"), ("bn", "negative_binomial"))
+        expected_class = GGKM
+    else:
+        cases = (("boosting_poisson", "poisson"), ("boosting_bn", "negative_binomial"))
+        expected_class = GradientBoostingCure
+    for name, distribution in cases:
         model = script.MODELS[name]()
-        assert isinstance(model, GGKM)
+        assert isinstance(model, expected_class)
         assert model.latent_distribution == distribution
 
     if "mixture_cure" in script.MODELS:

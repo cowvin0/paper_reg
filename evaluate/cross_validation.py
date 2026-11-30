@@ -22,6 +22,9 @@ from evaluate.util_cross_validation import (
     fit_cure_model,
 )
 from evaluate.metrics import integrated_brier_score, uno_c_index_rmst
+from evaluate.boosting_diagnostics import (
+    convergence_result_columns, summarize_convergence, warn_if_not_converged,
+)
 
 
 def _true_pcm_survival(
@@ -1528,6 +1531,9 @@ def monte_carlo_pcm(
             )
         ]
 
+        final_model = None
+        inner_diagnostics = []
+
         try:
 
             data = simulate_pcm(
@@ -1602,6 +1608,7 @@ def monte_carlo_pcm(
                     n_inner_splits=n_inner_splits,
                     t_grid_points=inner_grid_points,
                     random_state=inner_seed,
+                    fit_diagnostics=inner_diagnostics,
                 )
 
             scaler = StandardScaler()
@@ -1621,6 +1628,7 @@ def monte_carlo_pcm(
                 t_train,
                 d_train,
             )
+            warn_if_not_converged(final_model, context=f"{estimator_name}, replication {replication}")
 
             t_grid = _make_evaluation_grid(
                 t_train,
@@ -1743,7 +1751,7 @@ def monte_carlo_pcm(
             if raw_converged is None:
                 converged = np.nan
             else:
-                converged = bool(raw_converged)
+                converged = bool(getattr(final_model, "convergence_diagnostics_", {}).get("convergence_verified", raw_converged))
 
             raw_n_iter = getattr(
                 final_model,
@@ -1756,23 +1764,11 @@ def monte_carlo_pcm(
             except (TypeError, ValueError):
                 n_iter = np.nan
 
-            fitted_a = getattr(
-                final_model,
-                "a",
-                np.nan,
-            )
+            fitted_a = getattr(final_model, "a_", getattr(final_model, "a", np.nan))
 
-            fitted_d = getattr(
-                final_model,
-                "d",
-                np.nan,
-            )
+            fitted_d = getattr(final_model, "d_", getattr(final_model, "d", np.nan))
 
-            fitted_p = getattr(
-                final_model,
-                "p",
-                np.nan,
-            )
+            fitted_p = getattr(final_model, "p_", getattr(final_model, "p", np.nan))
 
             fitted_phi = getattr(
                 final_model,
@@ -1941,6 +1937,7 @@ def monte_carlo_pcm(
                     "test_tpr": json.dumps(np.asarray(test_tpr).tolist()),
                     "test_fpr": json.dumps(np.asarray(test_fpr).tolist()),
                     "runtime_seconds": (time.perf_counter() - replication_start),
+                    **convergence_result_columns(final_model, inner_diagnostics),
                 }
             )
 
@@ -1986,6 +1983,7 @@ def monte_carlo_pcm(
                     "test_tpr": None,
                     "test_fpr": None,
                     "runtime_seconds": (time.perf_counter() - replication_start),
+                    **convergence_result_columns(final_model, inner_diagnostics),
                 }
             )
 
@@ -2278,6 +2276,7 @@ def summarize_monte_carlo(
             float(values.std(ddof=1) / np.sqrt(count)) if count > 1 else np.nan
         )
 
+    summary.update(summarize_convergence(results))
     return pd.DataFrame([summary])
 
 

@@ -5,6 +5,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import StandardScaler
 from skcure.base import BaseCureEstimator
 from evaluate.metrics import integrated_brier_score
+from evaluate.boosting_diagnostics import inspect_boosting_fit, record_inner_fit
 
 
 def fit_cure_model(model, X, t, delta, **fit_params):
@@ -18,7 +19,19 @@ def fit_cure_model(model, X, t, delta, **fit_params):
         y = Surv.from_arrays(delta.astype(bool), t)
         if fit_params:
             model.set_params(**fit_params)
-        return model.fit(X, y)
+        try:
+            fitted = model.fit(X, y)
+        except Exception:
+            diagnostic = inspect_boosting_fit(model)
+            if diagnostic:
+                model.convergence_diagnostics_ = diagnostic
+            raise
+        diagnostic = inspect_boosting_fit(model)
+        if diagnostic:
+            model.convergence_diagnostics_ = diagnostic
+            if not diagnostic["likelihood_finite"]:
+                raise FloatingPointError("Boosted fit has a non-finite or missing likelihood history.")
+        return fitted
 
     return model.fit(X, t, delta, **fit_params)
 
@@ -85,6 +98,7 @@ def _select_grid_parameters(
     n_inner_splits,
     t_grid_points,
     random_state,
+    fit_diagnostics=None,
 ):
     splitter = StratifiedKFold(
         n_splits=n_inner_splits,
@@ -105,7 +119,7 @@ def _select_grid_parameters(
     for params in parameter_grid:
         fold_scores = []
 
-        for train_index, validation_index in splits:
+        for fold, (train_index, validation_index) in enumerate(splits):
             X_train_raw = X[train_index]
             X_validation_raw = X[validation_index]
 
@@ -120,6 +134,7 @@ def _select_grid_parameters(
             X_train = scaler.fit_transform(X_train_raw)
             X_validation = scaler.transform(X_validation_raw)
 
+            model = None
             try:
                 t_grid = _make_evaluation_grid(
                     t_train,
@@ -139,6 +154,7 @@ def _select_grid_parameters(
                     t_train,
                     d_train,
                 )
+                record_inner_fit(fit_diagnostics, model, params, fold)
 
                 survival = model.predict_survival(
                     X_validation,
@@ -160,6 +176,8 @@ def _select_grid_parameters(
                 fold_scores.append(float(ibs))
 
             except Exception:
+                if model is not None and not getattr(model, "convergence_diagnostics_", None):
+                    record_inner_fit(fit_diagnostics, model, params, fold, failed=True)
                 fold_scores = []
                 break
 

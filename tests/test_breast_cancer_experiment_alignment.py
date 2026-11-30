@@ -12,36 +12,26 @@ from scripts import run_breast_cancer_experiment as breast
 from scripts import run_melanoma_experiment as melanoma
 
 
-def test_breast_tasks_match_melanoma_without_sigmoid():
-    assert breast.KERNELS == melanoma.KERNELS
+def test_breast_retains_legacy_grid_while_melanoma_uses_boosting():
     assert "sigmoid" not in breast.KERNELS
-    assert breast.build_experiments() == melanoma.build_experiments()
     assert len(breast.build_experiments()) == 32
+    assert len(melanoma.build_experiments()) == 6
+    assert {cell["model_name"] for cell in melanoma.build_experiments()} == set(melanoma.MODELS)
+    assert "boosting_poisson" not in breast.MODELS
     with pytest.raises(ValueError, match="Unknown kernel: sigmoid"):
         breast.kernel_parameter_grid("poisson", "sigmoid")
 
 
-@pytest.mark.parametrize("model_name", sorted(melanoma.KERNEL_MODELS))
-@pytest.mark.parametrize("kernel", melanoma.KERNELS)
-def test_breast_kernel_candidates_match_melanoma(model_name, kernel):
-    assert breast.kernel_parameter_grid(model_name, kernel) == melanoma.kernel_parameter_grid(
-        model_name, kernel
-    )
-
-
-@pytest.mark.parametrize("model_name", list(melanoma.MODELS))
-def test_breast_model_parameters_match_melanoma(model_name):
-    assert breast.MODELS[model_name]().get_params(deep=False) == melanoma.MODELS[
-        model_name
-    ]().get_params(deep=False)
+@pytest.mark.parametrize("model_name", sorted(melanoma.PARAMETRIC_MODELS | melanoma.SPLINE_MODELS))
+def test_shared_baseline_parameters_are_unchanged(model_name):
+    assert breast.MODELS[model_name]().get_params(deep=False) == melanoma.MODELS[model_name]().get_params(deep=False)
 
 
 def test_breast_validation_settings_match_melanoma_with_cohort_specific_holdout():
     for setting in (
         "N_OUTER_SPLITS", "N_INNER_SPLITS", "INNER_GRID_POINTS", "OUTER_GRID_POINTS",
         "OBSERVED_TIME_QUANTILE", "MINIMUM_CENSORING_SURVIVAL", "MASTER_SEED",
-        "KERNEL_PENALTIES", "KERNEL_GAMMAS", "POLYNOMIAL_DEGREES",
-        "POLYNOMIAL_COEF0", "WAVELET_A_VALUES", "BINOMIAL_K", "SPLINE_PARAMETER_GRID",
+        "SPLINE_PARAMETER_GRID",
     ):
         assert getattr(breast, setting) == getattr(melanoma, setting), setting
     assert breast.OUTER_TEST_SIZE == 0.30

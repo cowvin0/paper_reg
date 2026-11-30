@@ -16,6 +16,11 @@ from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 from tqdm.auto import tqdm
 
 from evaluate.util_cross_validation import fit_cure_model
+from evaluate.boosting_diagnostics import (
+    SCHEMA_VERSION as CONVERGENCE_SCHEMA_VERSION,
+    convergence_result_columns,
+    warn_if_not_converged,
+)
 from evaluate.metrics import integrated_brier_score, uno_c_index_rmst
 from skcure.metrics import auc_cure
 from scripts.preprocessing import MelanomaSurvivalPreprocessor
@@ -42,19 +47,10 @@ from scripts.experiment_utils.models import build_model
 from scripts.experiment_utils.results import summarize_results
 from scripts.experiment_utils.runtime import get_worker_count
 
-KERNELS = [
-    "linear",
-    "rbf",
-    "laplacian",
-    "exponential",
-    "cauchy",
-    "polynomial",
-    "wavelet",
-]
-
-MODELS = experiment_models.make_model_registry(negative_binomial_max_em_iter=10000)
-
-KERNEL_MODELS = set(experiment_models.KERNEL_MODEL_NAMES)
+MASTER_SEED = 20260817
+MODELS = experiment_models.make_boosting_model_registry(random_state=MASTER_SEED)
+BOOSTING_MODELS = set(experiment_models.BOOSTING_MODEL_NAMES)
+BOOSTING_PARAMETER_GRID = experiment_models.boosting_parameter_grid()
 PARAMETRIC_MODELS = set(experiment_models.PARAMETRIC_MODEL_NAMES)
 SPLINE_MODELS = set(experiment_models.SPLINE_MODEL_NAMES)
 
@@ -70,29 +66,6 @@ OUTER_GRID_POINTS = 60
 OBSERVED_TIME_QUANTILE = 0.90
 MINIMUM_CENSORING_SURVIVAL = 0.05
 
-MASTER_SEED = 20260817
-
-
-KERNEL_PENALTIES = [
-    0.30,
-    3.00,
-]
-
-KERNEL_GAMMAS = [
-    0.25,
-    1.00,
-]
-
-POLYNOMIAL_DEGREES = [
-    2,
-    3,
-]
-
-POLYNOMIAL_COEF0 = 1.0
-
-WAVELET_A_VALUES = [0.50, 1.00, 2.00, 10.00, 15.00, 20.00]
-
-BINOMIAL_K = 2
 
 
 SPLINE_PARAMETER_GRID = [
@@ -120,33 +93,11 @@ SPLINE_PARAMETER_GRID = [
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
-OUTPUT_DIR = DATA_DIR / "melanoma_results" / "grid_search"
+OUTPUT_DIR = DATA_DIR / "melanoma_results" / "grid_search" / "gradient_boosting_refined"
 
 
 def build_experiments():
-
-    experiments = []
-
-    for model_name in MODELS:
-        if model_name in KERNEL_MODELS:
-            for kernel in KERNELS:
-
-                experiments.append(
-                    {
-                        "model_name": model_name,
-                        "kernel": kernel,
-                    }
-                )
-
-        else:
-            experiments.append(
-                {
-                    "model_name": model_name,
-                    "kernel": None,
-                }
-            )
-
-    return experiments
+    return [{"model_name": name, "kernel": None} for name in MODELS]
 
 
 def get_experiment(
@@ -187,28 +138,6 @@ def make_evaluation_grid(t, delta, *, points):
     )
 
 
-def fixed_kernel_model_params(model_name):
-    return experiment_models.fixed_kernel_model_params(
-        model_name, binomial_k=BINOMIAL_K
-    )
-
-
-def kernel_parameter_grid(model_name, kernel):
-    return experiment_models.kernel_parameter_grid(
-        model_name,
-        kernel,
-        binomial_k=BINOMIAL_K,
-        base_params=fixed_kernel_model_params(model_name),
-        penalties=KERNEL_PENALTIES,
-        gammas=KERNEL_GAMMAS,
-        polynomial_degrees=POLYNOMIAL_DEGREES,
-        polynomial_coef0=POLYNOMIAL_COEF0,
-        wavelet_a_values=WAVELET_A_VALUES,
-        sigmoid_coef0=0.0,
-        allow_sigmoid=False,
-    )
-
-
 def prepare_inner_splits(df_outer_train, *, inner_seed):
     return tuning.prepare_inner_splits(
         df_outer_train,
@@ -221,7 +150,7 @@ def prepare_inner_splits(df_outer_train, *, inner_seed):
     )
 
 
-def score_params_on_inner_splits(inner_splits, *, estimator, kernel, params):
+def score_params_on_inner_splits(inner_splits, *, estimator, kernel, params, fit_diagnostics=None):
     return tuning.score_params_on_inner_splits(
         inner_splits,
         estimator=estimator,
@@ -231,19 +160,21 @@ def score_params_on_inner_splits(inner_splits, *, estimator, kernel, params):
         build_model=build_model,
         fit_model=fit_cure_model,
         integrated_brier_score=integrated_brier_score,
+        fit_diagnostics=fit_diagnostics,
     )
 
 
-def tune_kernel_grid(df_outer_train, *, estimator, model_name, kernel, inner_seed):
-    return tuning.tune_kernel_grid(
-        df_outer_train,
-        estimator=estimator,
-        model_name=model_name,
-        kernel=kernel,
-        inner_seed=inner_seed,
-        prepare_inner_splits=prepare_inner_splits,
-        kernel_parameter_grid=kernel_parameter_grid,
-        score_params_on_inner_splits=score_params_on_inner_splits,
+def tune_boosting_grid(df_outer_train, *, estimator, inner_seed, fit_diagnostics=None):
+    inner_splits = prepare_inner_splits(df_outer_train, inner_seed=inner_seed)
+
+    def score(splits, **kwargs):
+        return score_params_on_inner_splits(splits, **kwargs, fit_diagnostics=fit_diagnostics)
+
+    return tuning.score_grid(
+        BOOSTING_PARAMETER_GRID, inner_splits, estimator=estimator, kernel=None,
+        score_params_on_inner_splits=score,
+        failure_message="All boosting-grid candidates failed during inner tuning.",
+        report_failures=True,
     )
 
 
@@ -266,6 +197,7 @@ def tune_model(
     model_name,
     kernel,
     inner_seed,
+    fit_diagnostics=None,
 ):
 
     if model_name in PARAMETRIC_MODELS:
@@ -299,28 +231,12 @@ def tune_model(
             valid_tuning_evaluations,
         )
 
-    if model_name in KERNEL_MODELS:
-
-        (
-            best_params,
-            best_inner_ibs,
-            tuning_evaluations,
-            valid_tuning_evaluations,
-        ) = tune_kernel_grid(
-            df_outer_train,
-            estimator=(estimator),
-            model_name=(model_name),
-            kernel=(kernel),
-            inner_seed=(inner_seed),
+    if model_name in BOOSTING_MODELS:
+        best_params, best_score, tuning_evals, valid_evals = tune_boosting_grid(
+            df_outer_train, estimator=estimator, inner_seed=inner_seed,
+            fit_diagnostics=fit_diagnostics,
         )
-
-        return (
-            best_params,
-            best_inner_ibs,
-            "grid",
-            tuning_evaluations,
-            valid_tuning_evaluations,
-        )
+        return best_params, best_score, "grid", tuning_evals, valid_evals
 
     raise ValueError(f"Unknown model: {model_name}")
 
@@ -395,10 +311,8 @@ def experiment_settings_hash():
         }
     settings = {
         "models": model_settings,
-        "kernel_grids": {
-            name: {kernel: kernel_parameter_grid(name, kernel) for kernel in KERNELS}
-            for name in sorted(KERNEL_MODELS)
-        },
+        "boosting_grid": BOOSTING_PARAMETER_GRID,
+        "boosting_convergence_checks": CONVERGENCE_SCHEMA_VERSION,
         "spline_grid": SPLINE_PARAMETER_GRID,
         "outer_splits": N_OUTER_SPLITS,
         "outer_test_size": OUTER_TEST_SIZE,
@@ -475,6 +389,8 @@ def run_outer_split_worker(
     estimator = MODELS[model_name]
 
     kernel_label = kernel if kernel is not None else "parametric"
+    final_model = None
+    inner_diagnostics = []
 
     try:
 
@@ -509,6 +425,7 @@ def run_outer_split_worker(
             model_name=(model_name),
             kernel=(kernel),
             inner_seed=(inner_seed),
+            fit_diagnostics=inner_diagnostics,
         )
 
         #
@@ -561,6 +478,7 @@ def run_outer_split_worker(
             t_outer_train,
             d_outer_train,
         )
+        warn_if_not_converged(final_model, context=f"{model_name}, outer split {split_index}")
 
         #
         # ----------------------------------------------------
@@ -655,13 +573,8 @@ def run_outer_split_worker(
 
         elapsed = perf_counter() - started
 
-        converged = bool(
-            getattr(
-                final_model,
-                "converged_",
-                True,
-            )
-        )
+        fit_diagnostic = getattr(final_model, "convergence_diagnostics_", {})
+        converged = bool(fit_diagnostic.get("convergence_verified", getattr(final_model, "converged_", True)))
 
         n_iter = getattr(
             final_model,
@@ -707,6 +620,7 @@ def run_outer_split_worker(
             "tuning_evaluations": int(tuning_evaluations),
             "valid_tuning_evaluations": int(valid_tuning_evaluations),
             "runtime_seconds": float(elapsed),
+            **convergence_result_columns(final_model, inner_diagnostics),
         }
 
     except Exception as error:
@@ -742,13 +656,12 @@ def run_outer_split_worker(
             "best_inner_ibs": None,
             "best_params": None,
             "tuning_method": (
-                "grid"
-                if model_name in KERNEL_MODELS
-                else ("grid" if model_name in SPLINE_MODELS else "none")
+                "grid" if model_name in BOOSTING_MODELS | SPLINE_MODELS else "none"
             ),
             "tuning_evaluations": None,
             "valid_tuning_evaluations": None,
             "runtime_seconds": float(elapsed),
+            **convergence_result_columns(final_model, inner_diagnostics),
         }
 
     #
@@ -1040,15 +953,15 @@ def main():
         master_seed=MASTER_SEED,
         outer_training_size=143,
     )
-    reporting.print_clinical_tuning(
-        model_name=model_name,
-        kernel=kernel,
-        kernel_models=KERNEL_MODELS,
-        spline_models=SPLINE_MODELS,
-        kernel_parameter_grid=kernel_parameter_grid,
-        spline_parameter_grid=SPLINE_PARAMETER_GRID,
-        show_spline_candidate_count=False,
-    )
+    if model_name in BOOSTING_MODELS:
+        reporting.print_boosting_tuning(BOOSTING_PARAMETER_GRID, MODELS[model_name]())
+    else:
+        reporting.print_clinical_tuning(
+            model_name=model_name, kernel=kernel, kernel_models=set(),
+            spline_models=SPLINE_MODELS, kernel_parameter_grid=None,
+            spline_parameter_grid=SPLINE_PARAMETER_GRID,
+            show_spline_candidate_count=False,
+        )
 
     df = load_melanoma()
     reporting.print_dataset_counts(df)

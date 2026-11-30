@@ -2,6 +2,36 @@
 
 from __future__ import annotations
 
+from evaluate.boosting_diagnostics import summarize_convergence
+
+
+def print_boosting_tuning(candidates, model):
+    print("Hyperparameter tuning: exhaustive boosting grid (inner IBS)", flush=True)
+    print(f"  Candidates per outer split: {len(candidates)}", flush=True)
+    print(f"  Maximum total trees: {model.max_total_estimators}", flush=True)
+    print(f"  Conditional refinement iterations: {model.max_refinement_iter}", flush=True)
+    print(f"  EM convergence tolerance: {model.tol}; maximum iterations: {model.max_em_iter}", flush=True)
+    print("  Trees per EM M-step are tuned; reaching the total tree cap is not EM convergence.", flush=True)
+    for candidate in candidates:
+        print(f"  {candidate}", flush=True)
+    print("==================================", flush=True)
+
+
+def _print_stopping_counts(summary):
+    if "convergence_checked_fits" in summary:
+        print(f"Tree-limited fits: {summary['tree_limit_reached']}", flush=True)
+        print(f"EM-iteration-limited fits: {summary['em_limit_reached']}", flush=True)
+        print(f"Fits with likelihood decreases: {summary['likelihood_decrease_fits']}", flush=True)
+        print(f"Fits with unsuccessful optimizer attempts: {summary['optimizer_failure_fits']}", flush=True)
+        if "refinement_attempted_fits" in summary:
+            print(
+                f"Verified conditional refinement: {summary['refinement_converged_fits']}/"
+                f"{summary['refinement_attempted_fits']} attempted", flush=True,
+            )
+            print(f"Refinement skipped (EM already converged): {summary['refinement_skipped_em_converged']}", flush=True)
+            print(f"Refinement-iteration-limited fits: {summary['refinement_limit_reached']}", flush=True)
+            print(f"Refinement failures: {summary['refinement_failed_fits']}", flush=True)
+
 
 def print_clinical_header(task_id, model_name, kernel):
     print("==================================", flush=True)
@@ -88,7 +118,9 @@ def print_clinical_completion(summary, elapsed, split_file, summary_file):
     print(f"Splits: {summary['splits']}", flush=True)
     print(f"Successful: {summary['successful']}", flush=True)
     print(f"Failed: {summary['failed']}", flush=True)
-    print(f"Converged: {summary['converged']}/{summary['splits']}", flush=True)
+    phase = "Converged (growth/EM)" if "refinement_attempted_fits" in summary else "Converged"
+    print(f"{phase}: {summary['converged']}/{summary['splits']}", flush=True)
+    _print_stopping_counts(summary)
     print(
         f"IPCW IBS: {summary['mean_integrated_brier']:.4f} "
         f"({summary['split_sd_integrated_brier']:.4f})",
@@ -128,7 +160,7 @@ def print_pcm_start(
         f"generator={generating_name} kernel={kernel}",
         flush=True,
     )
-    if kernel is not None:
+    if kernel is not None or model_name.startswith("boosting_"):
         print(f"Parameter grid: {parameter_grid(model_name, kernel)}", flush=True)
 
 
@@ -147,6 +179,9 @@ def print_pcm_completion(
     print(f"Replications: {len(results)}", flush=True)
     print(f"Successful: {successful}", flush=True)
     print(f"Failed: {failed}", flush=True)
+    if "convergence_checked" in results:
+        print(f"Verified growth/EM convergence: {int(results['converged'].sum())}/{len(results)}", flush=True)
+        _print_stopping_counts(summarize_convergence(results))
     print(f"Elapsed seconds: {elapsed:.2f}", flush=True)
     print(f"Elapsed minutes: {elapsed / 60:.2f}", flush=True)
     print(f"Saved replications: {replication_file}", flush=True)

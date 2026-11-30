@@ -11,8 +11,8 @@ from .data import METRICS, PRIMARY_SCENARIOS, Method, Results
 REGRET_METHODS = (
     Method("spline_bn", "parametric"),
     Method("spline_poisson", "parametric"),
-    Method("poisson", "rbf"),
-    Method("bn", "rbf"),
+    Method("boosting_poisson", "parametric"),
+    Method("boosting_bn", "parametric"),
 )
 
 

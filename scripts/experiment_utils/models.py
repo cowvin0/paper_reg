@@ -5,17 +5,56 @@ from __future__ import annotations
 from functools import partial
 
 from skcure.linear_model import MixtureCure, PromotionTimeCure
-from skcure.ggkm import GGKM
+from skcure.ensemble import GradientBoostingCure
 
 from models import SplineNegativeBinomialModel, SplinePoissonModel
 
 KERNEL_MODEL_NAMES = frozenset({"bernoulli", "binomial", "poisson", "bn"})
 PARAMETRIC_MODEL_NAMES = frozenset({"mixture_cure", "promotion_time"})
 SPLINE_MODEL_NAMES = frozenset({"spline_poisson", "spline_bn"})
+BOOSTING_MODEL_NAMES = frozenset({"boosting_poisson", "boosting_bn"})
+
+
+def make_boosting_model_registry(
+    *, random_state, negative_binomial_max_em_iter=10000, max_refinement_iter=1000,
+):
+    """Register the two boosted count models and the unchanged four baselines.
+
+    Distinct names prevent historical GGKM outputs from being read as boosting
+    results. ``phi=None`` estimates NB dispersion, including its Poisson limit.
+    The tree budget is total across EM iterations, not per iteration.
+    The same conditional refinement is used during inner CV and final refits.
+    """
+    common = dict(
+        random_state=random_state, n_estimators=100, max_total_estimators=1000,
+        max_refinement_iter=max_refinement_iter,
+    )
+    return {
+        "boosting_poisson": partial(GradientBoostingCure, latent_distribution="poisson", **common),
+        "boosting_bn": partial(
+            GradientBoostingCure, latent_distribution="negative_binomial", phi=None,
+            max_em_iter=negative_binomial_max_em_iter, **common,
+        ),
+        "mixture_cure": MixtureCure,
+        "promotion_time": PromotionTimeCure,
+        "spline_poisson": SplinePoissonModel,
+        "spline_bn": SplineNegativeBinomialModel,
+    }
+
+
+def boosting_parameter_grid():
+    """27 IBS-selected candidates; tree counts are per EM M-step."""
+    return [
+        {"learning_rate": learning_rate, "max_depth": depth, "n_estimators": trees}
+        for learning_rate in (0.025, 0.05, 0.10)
+        for depth in (1, 2, 3)
+        for trees in (50, 100, 200)
+    ]
 
 
 def make_model_registry(*, negative_binomial_max_em_iter=None):
-    """Create independent model registrations in the experiment task order."""
+    """Legacy registry for the clinical/robustness jobs outside this migration."""
+    from skcure.ggkm import GGKM
     negative_binomial_params = {"latent_distribution": "negative_binomial"}
     if negative_binomial_max_em_iter is not None:
         negative_binomial_params["max_em_iter"] = negative_binomial_max_em_iter
@@ -130,6 +169,9 @@ def kernel_parameter_grid(
 
 
 def pcm_parameter_grid(model_name, kernel, *, kernel_models, binomial_k):
+    if model_name in BOOSTING_MODEL_NAMES:
+        return boosting_parameter_grid()
+
     if model_name in {"spline_poisson", "spline_bn"}:
         return spline_parameter_grid(penalties=(0.30, 3.00))
 

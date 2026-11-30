@@ -25,7 +25,10 @@ def test_design_has_40_primary_8_stress_and_paired_fixed_latency_diagnostics():
     assert sum(len(runner.expected_fits(case)) for case in cases) == 204
     design = study.build_design()
     assert design["replications"] == 250
-    assert design["parameter_grids"] == {model: study.pcm.parameter_grid(model, "rbf") for model in study.FIT_MODELS}
+    for model in study.FIT_MODELS:
+        assert [(p["gamma"], p["lambda_reg"]) for p in design["parameter_grids"][model]] == [
+            (0.25, 0.3), (0.25, 3.0), (1.0, 0.3), (1.0, 3.0),
+        ]
     for case in cases:
         assert case["method"] in {2, 3}
         assert case["n"] in {300, 600}

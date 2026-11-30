@@ -245,7 +245,9 @@ def test_breast_predictive_model_selection_and_styles_match_melanoma(tmp_path, m
     breast = predictive.create_model_specs(tmp_path)
     melanoma = predictive.shared.create_model_specs(tmp_path)
     without_path = lambda specs: [{key: value for key, value in spec.items() if key != "path"} for spec in specs]
-    assert without_path(breast) == without_path(melanoma)
+    assert without_path(breast[:4]) == without_path(melanoma[:4])
+    assert breast[-1]["model_name"] == "bn"
+    assert melanoma[-1]["model_name"] == "boosting_bn"
     assert len(breast) == 6
 
 
@@ -259,7 +261,7 @@ def test_breast_individual_model_pairs_and_styles_match_melanoma(tmp_path):
             (tmp_path / f"splits_{dataset}_task2_spline_{model}.csv").touch()
 
     breast = individual.create_model_specs(tmp_path)
-    reference = melanoma.create_model_specs(tmp_path)
+    reference = melanoma.create_model_specs(tmp_path, dataset_name="breast_cancer")
     without_path = lambda specs: [{key: value for key, value in spec.items() if key != "path"} for spec in specs]
     assert without_path(breast) == without_path(reference)
     assert len(breast) == 8

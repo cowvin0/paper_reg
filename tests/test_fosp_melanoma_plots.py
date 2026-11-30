@@ -214,7 +214,9 @@ def test_fosp_predictive_model_selection_and_styles_match_melanoma(tmp_path, mon
     fosp = predictive.create_model_specs(tmp_path)
     melanoma = predictive.shared.create_model_specs(tmp_path)
     without_path = lambda specs: [{key: value for key, value in spec.items() if key != "path"} for spec in specs]
-    assert without_path(fosp) == without_path(melanoma)
+    assert without_path(fosp[:4]) == without_path(melanoma[:4])
+    assert fosp[-1]["model_name"] == "bn"
+    assert melanoma[-1]["model_name"] == "boosting_bn"
     assert len(fosp) == 6
 
 
@@ -228,7 +230,7 @@ def test_fosp_individual_model_pairs_and_styles_match_melanoma(tmp_path):
             (tmp_path / f"splits_{dataset}_task2_spline_{model}.csv").touch()
 
     fosp = individual.create_model_specs(tmp_path)
-    reference = melanoma.create_model_specs(tmp_path)
+    reference = melanoma.create_model_specs(tmp_path, dataset_name="fosp_melanoma")
     without_path = lambda specs: [{key: value for key, value in spec.items() if key != "path"} for spec in specs]
     assert without_path(fosp) == without_path(reference)
     assert len(fosp) == 8

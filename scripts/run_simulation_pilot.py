@@ -32,14 +32,16 @@ from scripts.table_utils.data import ALL_METHODS, PRIMARY_SCENARIOS, Method, Sce
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = PROJECT_ROOT / "data" / "pilot_results" / "primary"
+# Conditional refinement changes the frozen fitting design. Keep the earlier
+# pilots intact instead of reusing their allocation or checkpoints.
+OUTPUT_DIR = PROJECT_ROOT / "data" / "pilot_results" / "primary" / "gradient_boosting_grid27_refined"
 PILOT_REPLICATIONS = 5
 PILOT_MASTER_SEED = 20260818
 SCHEMA_VERSION = 1
 
 
 def build_experiments():
-    """Retain all 18 primary scenarios and 18 reported model configurations."""
+    """Retain all 18 primary scenarios and six reported model configurations."""
     scenarios = set(PRIMARY_SCENARIOS)
     methods = set(ALL_METHODS)
     cells = []
@@ -97,6 +99,7 @@ def build_pilot_design(*, replications=PILOT_REPLICATIONS, seed=PILOT_MASTER_SEE
     source_files = (
         "evaluate/cross_validation.py", "evaluate/util_cross_validation.py",
         "evaluate/simulated_data.py", "evaluate/metrics.py",
+        "evaluate/boosting_diagnostics.py",
         "models/gg_primal.py", "models/splines.py",
         "scripts/experiment_utils/models.py", "scripts/run_simulation_pilot.py",
     )

@@ -61,7 +61,7 @@ def collect_clinical_scores(results, specs):
     for metric, method_scores in scores.items():
         for view, methods in (
             ("models", [ClinicalMethod(spec["model_name"], spec["kernel"] or "parametric") for spec in specs]),
-            ("kernels", [ClinicalMethod(model, kernel) for kernel in KERNELS for model in ("poisson", "bn")]),
+            ("kernels", [method for method in results.methods if method.kernel in KERNELS]),
         ):
             for method in methods:
                 for split, value in method_scores[method].items():
@@ -73,18 +73,18 @@ def collect_clinical_scores(results, specs):
     return scores, pd.DataFrame(records)
 
 
-def generate_clinical_score_plots(dataset, *, results_dir=None, output_dir=OUTPUT_DIR):
-    """Export model and seven-kernel comparisons, one metric per file."""
+def generate_clinical_score_plots(dataset, *, results_dir=None, output_dir=None):
+    """Export model comparisons, and kernel panels for the legacy cohorts."""
     if dataset not in DATASETS[:3]:
         raise ValueError(f"Unknown clinical dataset: {dataset!r}.")
     prefix = dataset.replace("-", "_")
     module = importlib.import_module(f"scripts.{prefix}_auc_plot")
     directory = Path(results_dir) if results_dir is not None else module.RESULTS_DIR
     results = ClinicalResults(directory, dataset)
-    # Keep the same six families and the same GG-KM kernels as the existing figure.
+    # Model specifications come from the corresponding experiment design.
     specs = module.create_model_specs(directory)
     scores, values = collect_clinical_scores(results, specs)
-    output_dir = Path(output_dir)
+    output_dir = Path(output_dir) if output_dir is not None else module.OUTPUT_DIR
     paths = []
     for metric, settings in METRICS.items():
         method_scores = scores[metric]
@@ -102,22 +102,23 @@ def generate_clinical_score_plots(dataset, *, results_dir=None, output_dir=OUTPU
             fig, output_dir / f"{prefix}_predictive_assessment_{metric}",
         ))
 
-        poisson = [method_scores[ClinicalMethod("poisson", kernel)].to_numpy() for kernel in KERNELS]
-        nb = [method_scores[ClinicalMethod("bn", kernel)].to_numpy() for kernel in KERNELS]
-        fig, axis = clinical_plot.plt.subplots(figsize=(9.0, 5.4))
-        colors = clinical_plot.draw_grouped_kernel_panel(
-            axis, poisson, nb, title="GG-KM kernel comparison", ylabel=settings["ylabel"],
-            kernels=KERNELS, kernel_labels=clinical_plot.KERNEL_LABELS,
-            **_score_axis_options(metric, poisson + nb),
-        )
-        fig.legend(handles=[
-            clinical_plot.Patch(facecolor=colors[0], edgecolor="0.25", label="Poisson", alpha=0.78),
-            clinical_plot.Patch(facecolor=colors[1], edgecolor="0.25", hatch="//", label="Negative binomial", alpha=0.78),
-        ], loc="lower center", ncol=2, frameon=False, fontsize=9.5)
-        fig.subplots_adjust(bottom=0.26, top=0.92, left=0.12, right=0.98)
-        paths.extend(clinical_plot.save_figure(
-            fig, output_dir / f"{prefix}_ggkm_kernel_comparison_{metric}",
-        ))
+        if dataset != "melanoma":
+            poisson = [method_scores[ClinicalMethod("poisson", kernel)].to_numpy() for kernel in KERNELS]
+            nb = [method_scores[ClinicalMethod("bn", kernel)].to_numpy() for kernel in KERNELS]
+            fig, axis = clinical_plot.plt.subplots(figsize=(9.0, 5.4))
+            colors = clinical_plot.draw_grouped_kernel_panel(
+                axis, poisson, nb, title="GG-KM kernel comparison", ylabel=settings["ylabel"],
+                kernels=KERNELS, kernel_labels=clinical_plot.KERNEL_LABELS,
+                **_score_axis_options(metric, poisson + nb),
+            )
+            fig.legend(handles=[
+                clinical_plot.Patch(facecolor=colors[0], edgecolor="0.25", label="Poisson", alpha=0.78),
+                clinical_plot.Patch(facecolor=colors[1], edgecolor="0.25", hatch="//", label="Negative binomial", alpha=0.78),
+            ], loc="lower center", ncol=2, frameon=False, fontsize=9.5)
+            fig.subplots_adjust(bottom=0.26, top=0.92, left=0.12, right=0.98)
+            paths.extend(clinical_plot.save_figure(
+                fig, output_dir / f"{prefix}_ggkm_kernel_comparison_{metric}",
+            ))
     values_path = output_dir / f"{prefix}_standalone_metric_values.csv"
     values.to_csv(values_path, index=False)
     return (*paths, values_path)
@@ -147,7 +148,7 @@ def generate_simulation_score_plots(*, results_dir=None, output_dir=OUTPUT_DIR):
     ):
         metric, _ = metric_spec
         metric_summary = summary.loc[summary["metric"].eq(metric)]
-        stem = output_dir / f"simulation_rbf_paired_differences_{suffix}"
+        stem = output_dir / f"simulation_boosting_paired_differences_{suffix}"
         figure = primary.create_figure(metric_summary, metrics=(metric_spec,))
         try:
             paths.extend(primary.save_figure(figure, stem))
@@ -158,7 +159,7 @@ def generate_simulation_score_plots(*, results_dir=None, output_dir=OUTPUT_DIR):
         paths.append(csv)
 
         metric_data = highdim_data.loc[highdim_data["metric"].eq(highdim_metric)]
-        stem = output_dir / f"highdim_rbf_vs_linear_spline_polynomial_paired_differences_{suffix}"
+        stem = output_dir / f"highdim_boosting_vs_baselines_paired_differences_{suffix}"
         paths.extend(highdim.create_figure(metric_data, stem, metrics=(highdim_metric,)))
         csv = stem.with_suffix(".csv")
         metric_data.to_csv(csv, index=False)
@@ -172,11 +173,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=DATASETS, required=True)
     parser.add_argument("--results-dir", type=Path)
-    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.dataset == "simulation":
-            paths = generate_simulation_score_plots(results_dir=args.results_dir, output_dir=args.output_dir)
+            paths = generate_simulation_score_plots(results_dir=args.results_dir, output_dir=args.output_dir or OUTPUT_DIR)
         else:
             paths = generate_clinical_score_plots(
                 args.dataset, results_dir=args.results_dir, output_dir=args.output_dir,

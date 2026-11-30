@@ -176,6 +176,15 @@ def fitted_model_arrays(model):
 
         arrays[f"model_{attribute}"] = array
 
+    if hasattr(model, "refinement_loglik_history_"):
+        for attribute in (
+            "n_iter_", "n_estimators_", "loglik_history_", "n_refinement_iter_",
+            "initial_refinement_loglik_", "refinement_loglik_history_",
+        ):
+            value = getattr(model, attribute, None)
+            if value is not None:
+                arrays[f"model_{attribute}"] = np.asarray(value, dtype=float)
+
     return arrays
 
 

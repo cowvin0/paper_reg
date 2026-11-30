@@ -38,7 +38,7 @@ from scripts.melanoma_plot_utils import (
 from scripts.melanoma_refit_utils import obtain_split_predictions
 
 
-OUTPUT_DIR = PROJECT_ROOT / "figures" / "review"
+OUTPUT_DIR = PROJECT_ROOT / "figures" / "review" / "gradient_boosting_refined"
 OUTPUT_STEM = "melanoma_individual_cure_variation"
 
 STYLE = {
@@ -61,11 +61,21 @@ def create_model_specs(
     results_dir=RESULTS_DIR, ggkm_kernel="rbf", *, dataset_name="melanoma",
     kernels=KERNELS,
 ):
-    """Resolve the reference figure's linear, spline, polynomial, and RBF pairs.
+    """Resolve boosted and additive-spline pairs for the melanoma experiment."""
+    if dataset_name == "melanoma":
+        specifications = []
+        for family, prefix, color in (("Spline", "spline", "#00AF83"), ("GB-Cure", "boosting", "#0072B2")):
+            for suffix, law in (("poisson", "P"), ("bn", "NB")):
+                model = f"{prefix}_{suffix}"
+                specifications.append({
+                    "name": f"{family} {law}", "label": f"{family}\n{law}",
+                    "model_name": model, "kernel": None,
+                    "path": unique_result_file(f"splits_{dataset_name}_task*_{model}.csv", results_dir),
+                    "color": color, "hatch": "//" if law == "NB" else None,
+                })
+        return specifications
 
-    RBF is the GG-KM predictor in the supplementary individual-prediction
-    comparison. ``ggkm_kernel`` allows an explicit alternative when desired.
-    """
+    # Other cohorts retain their original kernel-based experiment design.
     if ggkm_kernel not in kernels:
         raise ValueError(f"Unknown GG-KM kernel: {ggkm_kernel}")
     results_dir = Path(results_dir)
@@ -296,10 +306,6 @@ def main(argv=None):
     parser.add_argument("--data-path", type=Path, default=DATA_PATH)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument(
-        "--ggkm-kernel", choices=KERNELS, default="rbf",
-        help="GG-KM predictor in the individual comparison (reference figure: rbf).",
-    )
-    parser.add_argument(
         "--refit-missing",
         action="store_true",
         help="Refit saved best parameters when legacy CSV results have no prediction NPZ.",
@@ -308,7 +314,7 @@ def main(argv=None):
 
     df = load_melanoma(args.data_path)
     outer_splits = construct_outer_splits(df)
-    specifications = create_model_specs(args.results_dir, ggkm_kernel=args.ggkm_kernel)
+    specifications = create_model_specs(args.results_dir)
     predictions = collect_individual_predictions(
         specifications,
         df=df,

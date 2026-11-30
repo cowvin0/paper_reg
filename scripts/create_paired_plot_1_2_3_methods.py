@@ -1,7 +1,7 @@
 """Plot paired PCM comparisons for linear, quadratic, and periodic cure surfaces.
 
-Read replication CSVs written by ``run_pcm_experiment.py`` from ``data/results``
-and save the figure, paired summary, and input-file audit to ``figures/review``.
+Read replication CSVs written by ``run_pcm_experiment.py`` from ``data/results/gradient_boosting_refined``
+and save the figure, paired summary, and input-file audit to ``figures/review/gradient_boosting_refined``.
 Paths are resolved from this repository, independently of the working directory.
 """
 
@@ -23,11 +23,11 @@ from matplotlib.lines import Line2D
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = PROJECT_ROOT / "data" / "results"
-OUTPUT_DIR = PROJECT_ROOT / "figures" / "review"
-OUTPUT_STEM = OUTPUT_DIR / "simulation_rbf_paired_differences_with_auc"
-PAIRED_OUTPUT = OUTPUT_DIR / "simulation_rbf_paired_summary_with_auc.csv"
-AUDIT_OUTPUT = OUTPUT_DIR / "simulation_rbf_paired_file_audit_with_auc.csv"
+RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "gradient_boosting_refined"
+OUTPUT_DIR = PROJECT_ROOT / "figures" / "review" / "gradient_boosting_refined"
+OUTPUT_STEM = OUTPUT_DIR / "simulation_boosting_paired_differences_with_auc"
+PAIRED_OUTPUT = OUTPUT_DIR / "simulation_boosting_paired_summary_with_auc.csv"
+AUDIT_OUTPUT = OUTPUT_DIR / "simulation_boosting_paired_file_audit_with_auc.csv"
 
 FIGURE_STYLE = {
     "font.family": "DejaVu Sans",
@@ -42,7 +42,7 @@ FIGURE_STYLE = {
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "savefig.facecolor": "white",
-    "svg.hashsalt": "ggkm-20260817",
+    "svg.hashsalt": "boosting-20260817",
 }
 INK = "#26343f"
 GRID = "#d7dde2"
@@ -66,87 +66,25 @@ SCENARIOS = (
     ("nb100", 600, "NB\n1.00\n600"),
 )
 
-# Every contrast is GG-KM RBF minus comparator. Negative IBS/RMSE differences
-# and positive AUC differences favor RBF.
-COMPARISONS = (
+# Every contrast is boosted cure model minus comparator. Negative IBS/RMSE
+# and positive C-index/AUC differences favor boosting. P/NB denote the focal
+# model's count law; spline baselines use the matching count law.
+COMPARISONS = tuple(
     {
-        "count": "P",
-        "focal_model": "poisson",
-        "focal_kernel": "rbf",
-        "comparator_model": "poisson",
-        "comparator_kernel": "linear",
-        "method_a": "ggkm-poisson-rbf",
-        "method_b": "ggkm-poisson-linear",
-        "label": "GG-KM linear, P",
-        "color": "#D55E00",
-        "marker": "o",
-        "filled": True,
-    },
-    {
-        "count": "NB",
-        "focal_model": "bn",
-        "focal_kernel": "rbf",
-        "comparator_model": "bn",
-        "comparator_kernel": "linear",
-        "method_a": "ggkm-nb-rbf",
-        "method_b": "ggkm-nb-linear",
-        "label": "GG-KM linear, NB",
-        "color": "#D55E00",
-        "marker": "o",
-        "filled": False,
-    },
-    {
-        "count": "P",
-        "focal_model": "poisson",
-        "focal_kernel": "rbf",
-        "comparator_model": "spline_poisson",
+        "count": count, "focal_model": focal, "focal_kernel": "parametric",
+        "comparator_model": (f"spline_{suffix}" if family == "Spline" else comparator),
         "comparator_kernel": "parametric",
-        "method_a": "ggkm-poisson-rbf",
-        "method_b": "spline-poisson",
-        "label": "Spline, P",
-        "color": "#009E73",
-        "marker": "s",
-        "filled": True,
-    },
-    {
-        "count": "NB",
-        "focal_model": "bn",
-        "focal_kernel": "rbf",
-        "comparator_model": "spline_bn",
-        "comparator_kernel": "parametric",
-        "method_a": "ggkm-nb-rbf",
-        "method_b": "spline-nb",
-        "label": "Spline, NB",
-        "color": "#009E73",
-        "marker": "s",
-        "filled": False,
-    },
-    {
-        "count": "P",
-        "focal_model": "poisson",
-        "focal_kernel": "rbf",
-        "comparator_model": "poisson",
-        "comparator_kernel": "polynomial",
-        "method_a": "ggkm-poisson-rbf",
-        "method_b": "ggkm-poisson-polynomial",
-        "label": "GG-KM polynomial, P",
-        "color": "#CC79A7",
-        "marker": "^",
-        "filled": True,
-    },
-    {
-        "count": "NB",
-        "focal_model": "bn",
-        "focal_kernel": "rbf",
-        "comparator_model": "bn",
-        "comparator_kernel": "polynomial",
-        "method_a": "ggkm-nb-rbf",
-        "method_b": "ggkm-nb-polynomial",
-        "label": "GG-KM polynomial, NB",
-        "color": "#CC79A7",
-        "marker": "^",
-        "filled": False,
-    },
+        "method_a": focal,
+        "method_b": (f"spline_{suffix}" if family == "Spline" else comparator),
+        "label": f"{family} / GB-{count}", "color": color, "marker": marker,
+        "filled": count == "P",
+    }
+    for family, comparator, color, marker in (
+        ("Promotion time", "promotion_time", "#D55E00", "o"),
+        ("Spline", None, "#009E73", "s"),
+        ("Mixture cure", "mixture_cure", "#CC79A7", "^"),
+    )
+    for count, focal, suffix in (("P", "boosting_poisson", "poisson"), ("NB", "boosting_bn", "bn"))
 )
 
 REPLICATION_ALIASES = (
@@ -441,14 +379,14 @@ def save_figure(figure, output_stem: Path = OUTPUT_STEM) -> tuple[Path, Path, Pa
     svg_file = Path(f"{output_stem}.svg")
     figure.savefig(
         pdf_file, bbox_inches="tight", pad_inches=0.03, facecolor="white",
-        metadata={"Creator": "GG-KM paired differences", "CreationDate": None, "ModDate": None},
+        metadata={"Creator": "Boosted cure paired differences", "CreationDate": None, "ModDate": None},
     )
     figure.savefig(
         png_file, dpi=400, bbox_inches="tight", pad_inches=0.03, facecolor="white",
     )
     figure.savefig(
         svg_file, bbox_inches="tight", pad_inches=0.03, facecolor="white",
-        metadata={"Creator": "GG-KM paired differences", "Date": None},
+        metadata={"Creator": "Boosted cure paired differences", "Date": None},
     )
     return pdf_file, png_file, svg_file
 
@@ -457,11 +395,11 @@ def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--results-dir", type=Path, default=RESULTS_DIR,
-        help="Directory containing PCM replication CSVs (default: repository data/results).",
+        help="Directory containing PCM replication CSVs (default: repository data/results/gradient_boosting_refined).",
     )
     parser.add_argument(
         "--output-dir", type=Path, default=OUTPUT_DIR,
-        help="Figure and CSV destination (default: repository figures/review).",
+        help="Figure and CSV destination (default: repository figures/review/gradient_boosting_refined).",
     )
     args = parser.parse_args(argv)
     output_stem = args.output_dir / OUTPUT_STEM.name
@@ -485,8 +423,8 @@ def main(argv: list[str] | None = None):
     print(f"\nPDF:\n  {pdf_file.resolve()}")
     print(f"\nPNG:\n  {png_file.resolve()}")
     print(f"\nSVG:\n  {svg_file.resolve()}")
-    print("\nContrast definition: GG-KM RBF - comparator")
-    print("Interpretation: IBS < 0, RMSE < 0, and AUC > 0 favor RBF.")
+    print("\nContrast definition: GB-Cure - comparator")
+    print("Interpretation: IBS < 0, RMSE < 0, and AUC > 0 favor boosting.")
     print("Error bars: +/- 1.96 paired Monte Carlo SE")
     print("\nPair counts:")
     print(paired_summary.groupby(["metric", "label"])["pairs"].agg(["min", "max"]).to_string())

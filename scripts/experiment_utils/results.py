@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from evaluate.boosting_diagnostics import summarize_convergence
 
 
 def summarize_results(
@@ -80,6 +81,7 @@ def summarize_results(
         "split_sd_mean_predicted_cure": (sd_cure),
         "mean_runtime_seconds": (mean_runtime),
         "maximum_runtime_seconds": (maximum_runtime),
+        **summarize_convergence(results),
     }
 
 

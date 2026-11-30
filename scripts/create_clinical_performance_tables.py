@@ -19,12 +19,12 @@ else:
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-MELANOMA_RESULTS_DIR = PROJECT_ROOT / "data" / "melanoma_results" / "grid_search"
+MELANOMA_RESULTS_DIR = PROJECT_ROOT / "data" / "melanoma_results" / "grid_search" / "gradient_boosting_refined"
 BREAST_CANCER_RESULTS_DIR = (
     PROJECT_ROOT / "data" / "breast_cancer_results" / "grid_search_paired_50_melanoma_design"
 )
 FOSP_MELANOMA_RESULTS_DIR = PROJECT_ROOT / "data" / "fosp_melanoma_results" / "grid_search"
-OUTPUT_DIR = PROJECT_ROOT / "sections" / "generated"
+OUTPUT_DIR = PROJECT_ROOT / "sections" / "generated" / "gradient_boosting_refined"
 
 
 def _write_tables(tables: dict[str, str], output_dir: Path) -> tuple[Path, ...]:

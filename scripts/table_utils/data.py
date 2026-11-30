@@ -14,6 +14,7 @@ from typing import Iterable
 
 import numpy as np
 import pandas as pd
+from .refinement import REFINEMENT_COLUMNS, refinement_counts, validate_refinement
 
 
 @dataclass(frozen=True)
@@ -33,12 +34,14 @@ KERNELS = (
     "linear", "rbf", "laplacian", "exponential", "cauchy", "polynomial", "wavelet",
 )
 METRICS = ("test_ibs", "cure_rmse", "test_auc", "test_cindex")
-POISSON_METHODS = tuple(Method("poisson", kernel) for kernel in KERNELS) + (
+POISSON_METHODS = (
+    Method("boosting_poisson", "parametric"),
     Method("spline_poisson", "parametric"),
     Method("promotion_time", "parametric"),
     Method("mixture_cure", "parametric"),
 )
-NB_METHODS = tuple(Method("bn", kernel) for kernel in KERNELS) + (
+NB_METHODS = (
+    Method("boosting_bn", "parametric"),
     Method("spline_bn", "parametric"),
 )
 ALL_METHODS = POISSON_METHODS + NB_METHODS
@@ -61,7 +64,7 @@ _FILE_PATTERN = re.compile(
     r"kernel(?P<kernel>[^/]+)\.csv$"
 )
 _REQUIRED_COLUMNS = frozenset(("replication", "status", *METRICS))
-_READ_COLUMNS = _REQUIRED_COLUMNS | {
+_READ_COLUMNS = _REQUIRED_COLUMNS | REFINEMENT_COLUMNS | {
     "converged", "n", "method", "model", "kernel",
     "generating_distribution", "generating_phi",
     "generation_seed", "split_seed", "inner_seed",
@@ -191,6 +194,7 @@ class Results:
                 frame["converged"] = pd.array(
                     [_convergence(value, path) for value in frame["converged"]], dtype="boolean",
                 )
+            validate_refinement(frame, path, _convergence)
             self._validate_metadata(frame, scenario, method, path)
             self._frames[key] = frame
         return self._frames[key]
@@ -249,11 +253,16 @@ class Results:
         if not np.isfinite(phi_lower_bound) or phi_lower_bound <= 0:
             raise ValueError("phi_lower_bound must be finite and positive.")
         counts = {"converged": 0, "nonconverged": 0, "failed": 0, "total": 0, "latency_bound": 0}
-        negative_binomial = method.model in ("bn", "spline_bn")
+        negative_binomial = method.model in ("boosting_bn", "spline_bn")
         phi_contacts = 0
         runtimes = []
+        refinement_totals = {}
         for scenario in scenarios:
             frame = self.frame(scenario, method)
+            refinement = refinement_counts(frame)
+            if refinement is not None:
+                for key, value in refinement.items():
+                    refinement_totals[key] = refinement_totals.get(key, 0) + value
             path = self.path(scenario, method)
             columns = {"converged", "runtime_seconds", "fitted_a", "fitted_d", "fitted_p"}
             if negative_binomial:
@@ -295,6 +304,7 @@ class Results:
             raise ValueError("Cannot summarize diagnostics without any scenarios.")
         return {
             **counts,
+            **refinement_totals,
             "phi_bound": phi_contacts if negative_binomial else None,
             "runtime_mean": float(np.mean(runtimes)),
             "runtime_max": float(np.max(runtimes)),

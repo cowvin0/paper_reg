@@ -15,17 +15,6 @@ from scripts.experiment_utils import (
     results as experiment_results,
 )
 
-KERNELS = [
-    "linear",
-    "rbf",
-    "laplacian",
-    "exponential",
-    "cauchy",
-    "polynomial",
-    "wavelet",
-]
-
-
 SAMPLE_SIZES = [
     300,
     600,
@@ -59,9 +48,10 @@ GENERATING_SCENARIOS = [
     },
 ]
 
-MODELS = experiment_models.make_model_registry(negative_binomial_max_em_iter=10000)
+MASTER_SEED = 20260817
+MODELS = experiment_models.make_boosting_model_registry(random_state=MASTER_SEED)
 
-KERNEL_MODELS = set(experiment_models.KERNEL_MODEL_NAMES)
+KERNEL_MODELS = set()  # Boosted trees and the baselines do not use kernels.
 
 
 N_REPLICATIONS = 250
@@ -69,10 +59,9 @@ TEST_SIZE = 0.30
 N_INNER_SPLITS = 2
 INNER_GRID_POINTS = 24
 OUTER_GRID_POINTS = 36
-MASTER_SEED = 20260817
 
 BINOMIAL_K = 2
-OUTPUT_DIR = Path("data/results")
+OUTPUT_DIR = Path(__file__).resolve().parents[1] / "data/results/gradient_boosting_refined"
 
 
 def parameter_grid(model_name, kernel):
@@ -92,36 +81,17 @@ def build_experiments():
             for n in SAMPLE_SIZES:
                 for method in METHODS:
 
-                    if model_name in KERNEL_MODELS:
-                        for kernel in KERNELS:
-                            experiments.append(
-                                {
-                                    "model_name": model_name,
-                                    "n": n,
-                                    "method": method,
-                                    "generating_name": generating_scenario["name"],
-                                    "generating_distribution": generating_scenario[
-                                        "distribution"
-                                    ],
-                                    "generating_phi": generating_scenario["phi"],
-                                    "kernel": kernel,
-                                }
-                            )
-
-                    else:
-                        experiments.append(
-                            {
-                                "model_name": model_name,
-                                "n": n,
-                                "method": method,
-                                "generating_name": generating_scenario["name"],
-                                "generating_distribution": generating_scenario[
-                                    "distribution"
-                                ],
-                                "generating_phi": generating_scenario["phi"],
-                                "kernel": None,
-                            }
-                        )
+                    experiments.append(
+                        {
+                            "model_name": model_name,
+                            "n": n,
+                            "method": method,
+                            "generating_name": generating_scenario["name"],
+                            "generating_distribution": generating_scenario["distribution"],
+                            "generating_phi": generating_scenario["phi"],
+                            "kernel": None,
+                        }
+                    )
 
     return experiments
 

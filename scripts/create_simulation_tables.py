@@ -25,8 +25,8 @@ else:
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = PROJECT_ROOT / "data" / "results"
-OUTPUT_DIR = PROJECT_ROOT / "sections" / "generated"
+RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "gradient_boosting_refined"
+OUTPUT_DIR = PROJECT_ROOT / "sections" / "generated" / "gradient_boosting_refined"
 
 
 def validate_replications(results, scenarios, planned_replications=None):
@@ -137,7 +137,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--results-dir", type=Path, default=RESULTS_DIR,
-        help="Directory containing PCM replications_task*.csv files (default: data/results).",
+        help="Directory containing PCM replications_task*.csv files (default: data/results/gradient_boosting_refined).",
     )
     parser.add_argument(
         "--output-dir", type=Path, default=OUTPUT_DIR,

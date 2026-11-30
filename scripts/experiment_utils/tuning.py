@@ -7,6 +7,7 @@ own preprocessing, model construction, and scoring behavior.
 from __future__ import annotations
 
 import numpy as np
+from evaluate.boosting_diagnostics import record_inner_fit
 
 
 def prepare_inner_splits(
@@ -55,13 +56,19 @@ def score_params_on_inner_splits(
     build_model,
     fit_model,
     integrated_brier_score,
+    fit_diagnostics=None,
 ):
     """Return the mean validation integrated Brier score across all folds."""
     fold_scores = []
 
-    for X_tr, t_tr, d_tr, X_val, t_val, d_val, t_grid_inner in inner_splits:
+    for fold, (X_tr, t_tr, d_tr, X_val, t_val, d_val, t_grid_inner) in enumerate(inner_splits):
         model = build_model(estimator, kernel, params)
-        fit_model(model, X_tr, t_tr, d_tr)
+        try:
+            fit_model(model, X_tr, t_tr, d_tr)
+        except Exception:
+            record_inner_fit(fit_diagnostics, model, params, fold, failed=True)
+            raise
+        record_inner_fit(fit_diagnostics, model, params, fold)
         S_val = model.predict_survival(X_val, t_grid_inner)
         ibs = integrated_brier_score(
             S_val,
@@ -83,7 +90,7 @@ def score_params_on_inner_splits(
     return float(np.mean(fold_scores))
 
 
-def _score_grid(
+def score_grid(
     candidates,
     inner_splits,
     *,
@@ -152,7 +159,7 @@ def tune_kernel_grid(
     """Evaluate the runner's kernel candidates on its prepared inner folds."""
     inner_splits = prepare_inner_splits(df_outer_train, inner_seed=inner_seed)
     candidates = kernel_parameter_grid(model_name, kernel)
-    return _score_grid(
+    return score_grid(
         candidates,
         inner_splits,
         estimator=estimator,
@@ -187,7 +194,7 @@ def tune_spline_grid(
         candidates = spline_parameter_grid
         failure_message = "All spline parameter candidates failed during inner tuning."
 
-    return _score_grid(
+    return score_grid(
         candidates,
         inner_splits,
         estimator=estimator,

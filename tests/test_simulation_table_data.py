@@ -10,7 +10,7 @@ from scripts.table_utils.data import Method, Results, Scenario
 
 
 SCENARIO = Scenario(1, "nb025", 300)
-METHOD = Method("bn", "rbf")
+METHOD = Method("boosting_bn", "parametric")
 
 
 def _replications():
@@ -29,8 +29,8 @@ def _replications():
         "fitted_phi": [1e-8, 1.5e-8, np.nan, 0.3],
         "n": [300] * 4,
         "method": [1] * 4,
-        "model": ["bn"] * 4,
-        "kernel": ["rbf"] * 4,
+        "model": ["boosting_bn"] * 4,
+        "kernel": ["parametric"] * 4,
         "generating_distribution": ["negative_binomial"] * 4,
         "generating_phi": [0.25] * 4,
         "generation_seed": [1002, 1000, 1001, 1003],
@@ -40,7 +40,7 @@ def _replications():
 
 
 def _write_replications(directory: Path, frame=None, *, task=0):
-    path = directory / f"replications_task{task}_bn_n300_method1_gennb025_kernelrbf.csv"
+    path = directory / f"replications_task{task}_boosting_bn_n300_method1_gennb025_kernelparametric.csv"
     (frame if frame is not None else _replications()).to_csv(path, index=False)
     return path
 
@@ -54,6 +54,23 @@ def test_metric_retains_finite_successes_and_replication_alignment(tmp_path):
     assert results.summary(SCENARIO, METHOD, "cure_rmse") == pytest.approx(
         (0.4, np.std([0.2, 0.4, 0.6], ddof=1) / np.sqrt(3), 3),
     )
+
+
+def test_simulation_reader_aggregates_both_phases_without_relabeling_growth(tmp_path):
+    frame = _replications()
+    frame["converged"] = False
+    frame["refinement_enabled"] = True
+    frame["refinement_attempted"] = [True, True, False, True]
+    frame["refinement_convergence_verified"] = [True, True, False, False]
+    frame["refinement_iterations"] = [6, 1, 0, 1000]
+    frame["refinement_termination_reason"] = ["converged", "converged", "not_run", "max_refinement_iter"]
+    _write_replications(tmp_path, frame)
+    diagnostic = Results(tmp_path).diagnostics([SCENARIO], METHOD)
+    assert diagnostic["converged"] == 0
+    assert diagnostic["nonconverged"] == 3
+    assert diagnostic["refinement_attempted"] == 3
+    assert diagnostic["refinement_converged"] == 2
+    assert diagnostic["refinement_limited"] == 1
 
 
 @pytest.mark.parametrize("values, expected_count", [([np.inf, np.nan, 99, -np.inf], 0), ([0.2, np.nan, 99, np.inf], 1)])

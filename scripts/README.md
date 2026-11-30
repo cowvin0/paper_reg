@@ -1,5 +1,85 @@
 # Experiment scripts
 
+## Gradient-boosting experiments in paper_reg
+
+The default workflow now runs **simulation and melanoma** with
+`skcure.ensemble.GradientBoostingCure`, using Poisson and negative-binomial
+latent counts (`boosting_poisson`, `boosting_bn`). NB dispersion is estimated
+(`phi=None`). Mixture cure, promotion time, and both additive spline baselines
+are retained. The other clinical and latent-robustness jobs below retain their
+legacy designs and are not included by default.
+
+```bash
+python -m pip install --upgrade --no-deps \
+  "git+https://github.com/cowvin0/scikit-cure.git@a294e4712662cd489ea1e72cc098ddeb27ff126c"
+python scripts/run_workflow.py --mode cluster --datasets simulation melanoma --stage all
+```
+
+The existing splits, metrics, 250 final simulation replications, and 50 clinical
+holdouts are unchanged. Inner validation IBS selects from learning rates
+`0.025, 0.05, 0.10`, maximum tree depths `1, 2, 3`, and `n_estimators`
+`50, 100, 200`: **27 combinations**. `n_estimators` is the maximum number of
+trees added per EM M-step; the whole fit still has a 1,000-tree cap. This grid
+uses 6.75 times as many CV candidates as the original four-candidate grid.
+Other boosting controls
+use scikit-cure defaults (NB retains the previous 10,000-iteration EM ceiling).
+
+Both boosted factories enable `max_refinement_iter=1000` with the pinned
+scikit-cure revision `a294e4712662cd489ea1e72cc098ddeb27ff126c`. Every inner-CV
+fit and final refit uses the same refinement, so validation IBS and final
+predictions are calculated after refinement. Trees stay fixed while the
+library recomputes posterior counts and updates generalized-gamma latency and
+estimated NB dispersion, on training rows only.
+
+Tree-growth convergence and conditional-refinement convergence are recorded
+separately. In the split/replication CSVs, `converged`, `converged_reported`,
+`convergence_verified`, `termination_reason`, and `loglik_history` still describe
+the tree-growing phase. The separate `refinement_converged_reported`,
+`refinement_convergence_verified`, `refinement_termination_reason`,
+`refinement_iterations`, and `refinement_loglik_history` describe the new phase.
+`growth_final_loglik` is the selected checkpoint's likelihood before refinement;
+`final_loglik` is the likelihood of the returned refined model. A changing
+`final_loglik` is therefore not compared to the end of the growth trace.
+
+Each phase is checked against its own finite likelihood history, nondecreasing
+updates (allowing floating-point roundoff), and the existing `tol`/`em_rtol`.
+The refinement history includes its explicitly recorded initial likelihood for
+checking the first refinement step. Optimizer attempts are attributed to their
+phase; unsuccessful line searches with valid fallback updates are distinct from
+fit failures. Numerical convergence does not establish a global maximum.
+
+A valid result is `converged=False` with
+`refinement_convergence_verified=True`: tree growth reached its budget, then
+latency/dispersion converged conditional on the selected ensemble. This does
+not establish full joint convergence. `em_converged` means refinement was
+skipped because the retained growth checkpoint already met the EM criterion.
+The wrapper warns when enabled refinement lacks verified convergence, while
+retaining finite predictions under the existing evaluation policy.
+
+Inner-fit counts and per-candidate JSON audits include both phases, using
+`inner_converged`, `inner_refinement_converged`, and `tuning_convergence`.
+Summary CSVs and job logs report both stages separately. Numerical tables add
+an independent conditional-refinement column when those diagnostics exist;
+historical CSVs without refinement metadata remain readable.
+
+Refined outputs are separate from the earlier unrefined runs:
+
+- Simulation: `data/results/gradient_boosting_refined/` (180 array tasks).
+- Melanoma: `data/melanoma_results/grid_search/gradient_boosting_refined/` (6 tasks).
+- Independent pilot: `data/pilot_results/primary/gradient_boosting_grid27_refined/` (108 cells).
+- Figures: `figures/review/gradient_boosting_refined/`.
+- Generated tables: `sections/generated/gradient_boosting_refined/`.
+
+The workflow and pilot summary use the new directories automatically. The
+refined pilot has a distinct frozen design and software provenance; old
+allocations and checkpoints are not reused. The previous data remain available.
+
+Plots compare boosting with the retained baselines instead of kernel variants.
+Both fitted count laws appear in the cure-surface and individual-prediction
+figures. The manuscript and its current generated assets are not updated.
+The older GGKM-specific descriptions below document the remaining legacy jobs.
+
+
 Use [run_workflow.py](run_workflow.py) to run all experiments, figures, and tables
 through one entry point. Choose `--mode cluster` to submit the PBS jobs with
 dependencies, or `--mode local` to execute the same routines sequentially. Add

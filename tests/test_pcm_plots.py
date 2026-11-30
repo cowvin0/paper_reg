@@ -102,7 +102,7 @@ def test_recovery_reads_current_pcm_diagnostics(tmp_path, has_successful_fits):
 
     diagnostics_dir = tmp_path / "diagnostics"
     diagnostics_dir.mkdir()
-    stem = "task21_poisson_n600_method2_genpoisson_kernellinear"
+    stem = "task21_boosting_poisson_n600_method2_genpoisson_kernelparametric"
     axis = np.linspace(-1.0, 1.0, 41)
     x1, x2 = np.meshgrid(axis, axis)
     truth = script.true_cure_surface(2, x1, x2)
@@ -131,7 +131,7 @@ def test_recovery_reads_current_pcm_diagnostics(tmp_path, has_successful_fits):
     )
 
     recovered = script.recovery_field(
-        model="poisson", kernel="linear", surface=2, results_dir=tmp_path,
+        model="boosting_poisson", kernel="parametric", surface=2, results_dir=tmp_path,
     )
 
     np.testing.assert_allclose(recovered["true_cure"], truth, atol=1e-12)

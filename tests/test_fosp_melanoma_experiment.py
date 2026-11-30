@@ -52,16 +52,17 @@ def test_loader_and_plots_use_extended_outcomes_and_preserve_rows(cohort, tmp_pa
 
 
 def test_tuning_candidates_and_estimator_parameters_match_existing_cohorts():
-    assert fosp.build_experiments() == melanoma.build_experiments() == breast.build_experiments()
+    assert fosp.build_experiments() == breast.build_experiments()
+    assert len(melanoma.build_experiments()) == 6
     assert len(fosp.build_experiments()) == 32
-    for name in melanoma.MODELS:
-        assert fosp.MODELS[name]().get_params() == melanoma.MODELS[name]().get_params()
-        for kernel in melanoma.KERNELS:
-            assert fosp.kernel_parameter_grid(name, kernel) == melanoma.kernel_parameter_grid(name, kernel)
+    for name in breast.MODELS:
+        assert fosp.MODELS[name]().get_params() == breast.MODELS[name]().get_params()
+        for kernel in breast.KERNELS:
+            assert fosp.kernel_parameter_grid(name, kernel) == breast.kernel_parameter_grid(name, kernel)
     for setting in (
         "N_OUTER_SPLITS", "N_INNER_SPLITS", "INNER_GRID_POINTS", "OUTER_GRID_POINTS",
         "OBSERVED_TIME_QUANTILE", "MINIMUM_CENSORING_SURVIVAL", "MASTER_SEED",
-        "SPLINE_PARAMETER_GRID", "WAVELET_A_VALUES",
+        "SPLINE_PARAMETER_GRID",
     ):
         assert getattr(fosp, setting) == getattr(melanoma, setting)
     assert fosp.OUTER_TEST_SIZE == breast.OUTER_TEST_SIZE == 0.30
@@ -121,7 +122,7 @@ def test_fosp_pbs_and_artifact_paths_cover_its_own_design():
     assert fosp.experiment_prefix(0, "poisson", "rbf") == "fosp_melanoma_task0_poisson_kernel_rbf"
 
 
-@pytest.mark.parametrize("runner", [melanoma, fosp])
+@pytest.mark.parametrize("runner", [breast, fosp])
 def test_changed_wavelet_grid_invalidates_saved_checkpoint(runner, monkeypatch, tmp_path):
     archive = tmp_path / "split.npz"
     np.savez_compressed(archive, prediction=[0.5])

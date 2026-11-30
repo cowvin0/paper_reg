@@ -142,9 +142,11 @@ def test_cluster_postprocess_dry_run_needs_no_scheduler_and_creates_no_files(tmp
 
     assert process.returncode == 0, process.stderr
     assert "qsub" in process.stdout
-    for dataset in ("simulation", "melanoma", "breast-cancer", "fosp-melanoma"):
+    for dataset in ("simulation", "melanoma"):
         assert f"{dataset}-figures" in process.stdout
         assert f"{dataset}-tables" in process.stdout
+    assert "breast-cancer-figures" not in process.stdout
+    assert "latent-robustness" not in process.stdout
     assert not capture.exists()
     assert sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*")) == before
 
@@ -231,7 +233,7 @@ def test_cluster_submits_dynamic_arrays_and_matching_dependents(fake_commands):
     fake = fake_commands
 
     process = _with_fake_python(
-        fake, "--mode", "cluster", "--qsub", str(fake["qsub"]), "--queue", "research", "--workers", "2",
+        fake, "--mode", "cluster", "--datasets", "simulation", "melanoma", "breast-cancer", "fosp-melanoma", "latent-robustness", "--qsub", str(fake["qsub"]), "--queue", "research", "--workers", "2",
     )
 
     assert process.returncode == 0, process.stderr

@@ -16,7 +16,7 @@ from scripts.table_utils.clinical import methods
 def _clinical_results(directory, dataset):
     directory.mkdir()
     prefix = dataset.replace("-", "_")
-    for task, method in enumerate(methods()):
+    for task, method in enumerate(methods(dataset)):
         suffix = "" if method.kernel == "parametric" else f"_kernel_{method.kernel}"
         pd.DataFrame({
             "split": [0, 1, 2, 3], "status": ["ok", "failed", "ok", "ok"],
@@ -56,21 +56,22 @@ def test_clinical_exports_metrics_separately_without_archives_or_overwriting_auc
 
     paths = plots.generate_clinical_score_plots(dataset, results_dir=directory, output_dir=output)
 
-    _assert_figure_formats(paths, 12)
-    assert {path.stem for path in paths if path.suffix == ".pdf"} == {
+    _assert_figure_formats(paths, 6 if dataset == "melanoma" else 12)
+    assert {path.stem for path in paths if path.suffix == ".pdf"} == ({
         f"{prefix}_predictive_assessment_ibs", f"{prefix}_predictive_assessment_uno_c_index",
+    } | (set() if dataset == "melanoma" else {
         f"{prefix}_ggkm_kernel_comparison_ibs", f"{prefix}_ggkm_kernel_comparison_uno_c_index",
-    }
+    }))
     assert existing.read_bytes() == b"original IBS and AUC plot"
     values = pd.read_csv(paths[-1])
     for metric, expected, splits in (("ibs", [0.2, 0.3], [0, 2]), ("uno_c_index", [0.6, 0.8], [0, 3])):
         group = values.loc[values.metric.eq(metric) & values.comparison.eq("models")]
         assert len(group) == 12  # Six models, two successful finite scores each.
-        selected = group.loc[group.model_name.eq("poisson")]
-        assert selected.kernel.tolist() == ["wavelet", "wavelet"]
+        selected = group.loc[group.model_name.eq("boosting_poisson" if dataset == "melanoma" else "poisson")]
+        assert selected.kernel.tolist() == (["parametric"] * 2 if dataset == "melanoma" else ["wavelet"] * 2)
         assert selected.split.tolist() == splits
         np.testing.assert_array_equal(selected.value, expected)
-    assert len(values.loc[values.comparison.eq("kernels")]) == 56
+    assert len(values.loc[values.comparison.eq("kernels")]) == (0 if dataset == "melanoma" else 56)
 
 
 @pytest.mark.parametrize("damage", ["missing_cindex", "undefined_cindex", "unpaired"])
@@ -113,7 +114,7 @@ def test_simulation_exports_standalone_primary_and_highdim_figures(tmp_path):
     directory.mkdir()
     for scenario in (*PRIMARY_SCENARIOS, *HIGHDIM_SCENARIOS):
         for task, method in enumerate(ALL_METHODS):
-            delta = 0.0 if method.kernel == "rbf" else 0.02
+            delta = 0.0 if method.model.startswith("boosting_") else 0.02
             pd.DataFrame({
                 "replication": [0, 1, 2], "status": ["ok", "ok", "failed"],
                 "test_ibs": [0.1 + delta, 0.15 + delta, np.nan],
@@ -127,8 +128,8 @@ def test_simulation_exports_standalone_primary_and_highdim_figures(tmp_path):
 
     _assert_figure_formats(paths, 12)
     assert len(paths) == 17
-    primary = pd.read_csv(output / "simulation_rbf_paired_differences_uno_c_index.csv")
-    highdim = pd.read_csv(output / "highdim_rbf_vs_linear_spline_polynomial_paired_differences_uno_c_index.csv")
+    primary = pd.read_csv(output / "simulation_boosting_paired_differences_uno_c_index.csv")
+    highdim = pd.read_csv(output / "highdim_boosting_vs_baselines_paired_differences_uno_c_index.csv")
     np.testing.assert_allclose(primary.mean_difference_a_minus_b, 0.02)
     np.testing.assert_allclose(highdim.mean_difference, 0.02)
     assert set(primary.pairs) == set(highdim.paired_n) == {2}
