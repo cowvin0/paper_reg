@@ -1,13 +1,21 @@
-\documentclass[AMA,twocolumn]{USG}
+\documentclass[11pt]{article}
 
-\usepackage{bm}
-\usepackage{booktabs}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[numbers,super,sort&compress]{natbib}
+% The bundled natbib package otherwise expects a USG-specific heading.
+\renewcommand{\bibsection}{\section*{\refname}}
+\usepackage{amsmath,amssymb,bm,booktabs,graphicx,hyperref}
+\hypersetup{hidelinks}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{rotating}
 \usepackage{url}
 \usepackage{placeins}
 \def\UrlBreaks{\do\/\do-\do.\do:\do_\do\~}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{8em}
 
 \graphicspath{{./images/}{./figures/}{./figures/review/}}
 \newif\ifggkmsubmission
@@ -35,79 +43,71 @@
     \end{figure*}%
   \fi}
 
-\articletype{RESEARCH ARTICLE}
-\journal{Statistics in Medicine}
-\volume{}
-\startpage{1}
-\articledoi{}
+\title{A generalized gamma gradient-boosting promotion-time cure model}
+\author{%
+  Gabriel de Jesus Pereira\thanks{ORCID: \href{https://orcid.org/0009-0003-3254-4854}{0009-0003-3254-4854}}
+  \and
+  Guilherme Chaveiro Soares\thanks{ORCID: \href{https://orcid.org/0009-0007-8819-2906}{0009-0007-8819-2906}}%
+}
+\date{}
 
 \begin{document}
-\title{A generalized gamma kernel-machine promotion-time cure model}
-\titlemark{Kernel-machine promotion-time cure model}
-\shrttitle{Kernel-machine promotion-time cure model}
-\author[1,3]{Gabriel de Jesus Pereira}[https://orcid.org/0009-0003-3254-4854]
-\author[1]{Vera L. D. Tomazella}[https://orcid.org/0000-0002-6780-2089]
-\author[2]{Pedro R. D. Marinho}[https://orcid.org/0000-0003-1591-8300]
-\author[2]{Marcelo Rodrigo Portela Ferreira}[https://orcid.org/0000-0003-0242-0255]
-\author[2]{Agatha S. Rodrigues}[https://orcid.org/0000-0003-1112-8264]
-\authormark{PEREIRA \textsc{et al.}}
-\address[1]{\orgdiv{Department of Statistics, }\orgname{Universidade Federal de S\~ao Carlos, }\orgaddress{\state{S\~ao Carlos, }\country{Brazil}}}
-\address[2]{\orgdiv{Department of Statistics, }\orgname{Universidade Federal da Para\'iba, }\orgaddress{\state{Jo\~ao Pessoa, }\country{Brazil}}}
-\address[3]{\orgdiv{Institute of Mathematical Sciences and Computation, }\orgname{University of São Paulo, }\orgaddress{\state{S\~ao Carlos, }\country{Brazil}}}
-\corres{Vera L. D. Tomazella, Department of Statistics, Universidade Federal de S\~ao Carlos, S\~ao Carlos, Brazil. \textbf{AUTHOR CONFIRMATION REQUIRED:} corresponding-author email.}
-\keywords{cure model | generalized gamma | kernel machine | promotion time | survival analysis}
-  \abstract[ABSTRACT]{Cure models make the long-term event-free fraction an explicit quantity, but
+\maketitle
+
+\begin{abstract}
+Cure models make the long-term event-free fraction an explicit quantity, but
 promotion-time cure models usually take the mean number of latent causes to be
 log-linear in the covariates, which cannot represent nonlinear, threshold, or
 interaction effects and can bias both the covariate effects and the estimated
-cured fraction. We propose a generalized gamma kernel-machine promotion-time
-cure model (GG-KM) that places the log-intensity of the latent-cause process in
-a reproducing-kernel Hilbert space, retains a flexible parametric generalized
+cured fraction. We propose a generalized gamma gradient-boosting promotion-time
+cure model that represents the log-intensity of the latent-cause process through
+an additive regression-tree predictor, retains a flexible parametric generalized
 gamma latency distribution, and allows the latent number of causes to be Poisson
 or negative binomial, thereby accommodating both equidispersion and
-overdispersion. Estimation uses penalized expectation-maximization for the
+overdispersion. Estimation uses gradient-boosting generalized expectation-maximization for the
 Poisson model and expectation/conditional maximization either for the
-negative-binomial model, followed by bounded observed-likelihood refinement and
-explicit convergence diagnostics. We evaluate the framework through simulation
+negative-binomial model, followed by conditional latency and dispersion
+refinement with the selected ensemble fixed. We evaluate the framework through simulation
 experiments with linear, quadratic, and periodic covariate effects and a
-four-covariate mechanism design, and through an application to the FOSP melanoma
+four-covariate mechanism design, and through an application to the melanoma
 cohort, using event-stratified training and test splits,
 training-only tuning, and inverse-probability-of-censoring weighted integrated
 Brier scores together with concordance, calibration, and cure-fraction accuracy. No single
-predictor is uniformly best: a correctly specified simpler predictor performs
-best when the covariate structure matches its form, whereas GG-KM is competitive
-across mechanisms and, with a polynomial kernel, attains the lowest prediction
-and cure-probability errors for the interaction mechanism. Additive-spline
-predictors attain the lowest errors for the radial four-covariate mechanism.
-In the FOSP melanoma cohort, wavelet GG-KM attained
-the lowest mean integrated Brier score and highest Uno's C-index.
-These findings support GG-KM as a flexible and robust
-alternative when the functional form of the latent-cause mechanism is unknown,
+predictor is uniformly best: a simpler predictor performs
+best under the linear cure mechanism, whereas boosting improves on the classical
+comparators under quadratic and periodic mechanisms but trails additive splines.
+In the interaction experiment, boosting attains the lowest prediction and
+cure-probability errors in the strongly overdispersed setting at $n=600$.
+Additive-spline predictors attain the lowest errors for the radial mechanism.
+In the melanoma cohort, gradient boosting had higher mean integrated
+Brier scores and lower Uno's C-indices than the classical and spline comparators.
+These findings support careful comparison of flexible and simpler
+predictors when the functional form of the latent-cause mechanism is unknown,
 and the application illustrates its use for
-reproducible out-of-sample prediction.}
+reproducible out-of-sample prediction.
+\end{abstract}
+
+\noindent\textbf{Keywords:} cure model | generalized gamma | gradient boosting | promotion time | survival analysis
 
 %{Cure models estimate the fraction of individuals who never experience the event of interest, but linear promotion-time predictors can misrepresent nonlinear covariate effects on the latent-cause mechanism. The generalized gamma kernel-machine promotion-time cure model places the log latent-cause intensity in a reproducing-kernel Hilbert space with an explicit unpenalized intercept, retains a common Stacy generalized gamma latency, and accommodates Poisson and negative-binomial latent counts. Estimation uses safeguarded penalized expectation-maximization or expectation/conditional maximization either, followed by bounded observed-likelihood refinement and explicit convergence diagnostics. Prediction for unseen covariates uses training-only preprocessing and the fitted kernel expansion. Evaluation uses common event-stratified 70/30 splits, inner tuning confined to training data, inverse-probability-of-censoring weighted Brier scores, paired uncertainty, retained failures, and versioned simulation and melanoma outputs. The comparison includes log-linear, additive spline, quadratic, and radial-basis kernel predictors under both count laws, together with separate primary and mechanism designs. Quantitative conclusions are restricted to reproduced outputs from the declared implementation and do not assert universal superiority, causal effects, or identification of individual cure status.}
-
-\maketitle
 
 \input{sections/01_introduction}
 \input{sections/02_methods}
 \input{sections/03_simulation}
-\input{sections/05_fosp_melanoma_application}
+\input{sections/04_melanoma_application}
 \input{sections/06_discussion}
 \input{sections/07_declarations}
 
+\bibliographystyle{WileyNJD-AMA}
 \bibliography{references}
 
 \ifggkmsubmission
 \clearpage
-\input{sections/generated/fosp-melanoma-performance-table}%
-\input{sections/generated/simulation-best-table}%
-\input{sections/generated/simulation-regret-table}%
-\input{sections/generated/highdim-best-table}%
+\input{sections/generated/gradient_boosting_refined/melanoma-performance-table}%
+\input{sections/generated/gradient_boosting_refined/simulation-best-table}%
+\input{sections/generated/gradient_boosting_refined/simulation-regret-table}%
+\input{sections/generated/gradient_boosting_refined/highdim-best-table}%
 \clearpage
-% USG records the post-\clearpage counter as the last page; restore the last physical page.
-\addtocounter{page}{-1}
 \fi
 
 \end{document}

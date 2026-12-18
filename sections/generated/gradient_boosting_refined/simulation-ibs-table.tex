@@ -1,0 +1,85 @@
+\begin{table*}[p]
+\caption{
+Mean IPCW integrated Brier scores across the primary Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate better prediction over the common test-set evaluation horizon.
+This table includes the Poisson gradient-boosting cure model, the Poisson spline, the promotion-time model, and the mixture-cure model. GB, P, Spl, PT, and Mix denote gradient boosting, Poisson, spline, promotion time, and mixture cure, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-simulation-ibs}
+\label{tab:supp-simulation-ibs-poisson}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\hline
+True surface & Generating law & $n$ & GB-P & Spl-P & PT & Mix \\
+\hline
+Linear & P & 300 & 0.1997 (0.0016) & 0.1952 (0.0013) & 0.1929 (0.0014) & 0.1931 (0.0014) \\
+Linear & NB(0.25) & 300 & 0.2032 (0.0016) & 0.1981 (0.0014) & 0.1967 (0.0015) & 0.1967 (0.0015) \\
+Linear & NB(1.00) & 300 & 0.2065 (0.0016) & 0.2011 (0.0015) & 0.1977 (0.0015) & 0.1980 (0.0014) \\
+Linear & P & 600 & 0.1975 (0.0010) & 0.1949 (0.0010) & 0.1937 (0.0010) & 0.1939 (0.0010) \\
+Linear & NB(0.25) & 600 & 0.1985 (0.0011) & 0.1956 (0.0010) & 0.1944 (0.0010) & 0.1946 (0.0010) \\
+Linear & NB(1.00) & 600 & 0.2003 (0.0011) & 0.1983 (0.0011) & 0.1969 (0.0011) & 0.1971 (0.0011) \\
+\hline
+Quadratic & P & 300 & 0.2146 (0.0015) & 0.2098 (0.0014) & 0.2177 (0.0012) & 0.2177 (0.0012) \\
+Quadratic & NB(0.25) & 300 & 0.2172 (0.0015) & 0.2132 (0.0014) & 0.2223 (0.0013) & 0.2219 (0.0013) \\
+Quadratic & NB(1.00) & 300 & 0.2214 (0.0017) & 0.2156 (0.0016) & 0.2265 (0.0013) & 0.2257 (0.0013) \\
+Quadratic & P & 600 & 0.2114 (0.0010) & 0.2092 (0.0010) & 0.2182 (0.0009) & 0.2181 (0.0009) \\
+Quadratic & NB(0.25) & 600 & 0.2134 (0.0009) & 0.2106 (0.0009) & 0.2210 (0.0009) & 0.2209 (0.0009) \\
+Quadratic & NB(1.00) & 600 & 0.2166 (0.0010) & 0.2140 (0.0010) & 0.2259 (0.0009) & 0.2257 (0.0009) \\
+\hline
+Periodic & P & 300 & 0.1946 (0.0017) & 0.1913 (0.0017) & 0.2028 (0.0015) & 0.2024 (0.0015) \\
+Periodic & NB(0.25) & 300 & 0.1948 (0.0016) & 0.1906 (0.0015) & 0.2065 (0.0014) & 0.2061 (0.0014) \\
+Periodic & NB(1.00) & 300 & 0.1940 (0.0016) & 0.1904 (0.0016) & 0.2092 (0.0015) & 0.2085 (0.0015) \\
+Periodic & P & 600 & 0.1881 (0.0010) & 0.1851 (0.0010) & 0.2014 (0.0009) & 0.2009 (0.0009) \\
+Periodic & NB(0.25) & 600 & 0.1894 (0.0011) & 0.1858 (0.0011) & 0.2023 (0.0010) & 0.2018 (0.0010) \\
+Periodic & NB(1.00) & 600 & 0.1918 (0.0012) & 0.1878 (0.0012) & 0.2074 (0.0011) & 0.2070 (0.0011) \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+
+\begin{table*}[p]
+\caption{
+Mean IPCW integrated Brier scores across the primary Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate better prediction over the common test-set evaluation horizon.
+This table includes the negative-binomial gradient-boosting cure model and the negative-binomial spline. GB, NB, and Spl denote gradient boosting, negative binomial, and spline, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-simulation-ibs-negative-binomial}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrr}
+\hline
+True surface & Generating law & $n$ & GB-NB & Spl-NB \\
+\hline
+Linear & P & 300 & 0.1997 (0.0016) & 0.1952 (0.0013) \\
+Linear & NB(0.25) & 300 & 0.2033 (0.0016) & 0.1981 (0.0014) \\
+Linear & NB(1.00) & 300 & 0.2065 (0.0016) & 0.2011 (0.0015) \\
+Linear & P & 600 & 0.1975 (0.0010) & 0.1949 (0.0010) \\
+Linear & NB(0.25) & 600 & 0.1985 (0.0011) & 0.1956 (0.0010) \\
+Linear & NB(1.00) & 600 & 0.2004 (0.0012) & 0.1983 (0.0011) \\
+\hline
+Quadratic & P & 300 & 0.2148 (0.0016) & 0.2099 (0.0014) \\
+Quadratic & NB(0.25) & 300 & 0.2175 (0.0015) & 0.2131 (0.0014) \\
+Quadratic & NB(1.00) & 300 & 0.2217 (0.0017) & 0.2156 (0.0016) \\
+Quadratic & P & 600 & 0.2115 (0.0010) & 0.2092 (0.0010) \\
+Quadratic & NB(0.25) & 600 & 0.2134 (0.0009) & 0.2106 (0.0009) \\
+Quadratic & NB(1.00) & 600 & 0.2168 (0.0010) & 0.2140 (0.0010) \\
+\hline
+Periodic & P & 300 & 0.1947 (0.0018) & 0.1913 (0.0017) \\
+Periodic & NB(0.25) & 300 & 0.1949 (0.0016) & 0.1907 (0.0015) \\
+Periodic & NB(1.00) & 300 & 0.1939 (0.0016) & 0.1904 (0.0016) \\
+Periodic & P & 600 & 0.1880 (0.0010) & 0.1851 (0.0010) \\
+Periodic & NB(0.25) & 600 & 0.1894 (0.0011) & 0.1858 (0.0011) \\
+Periodic & NB(1.00) & 600 & 0.1916 (0.0012) & 0.1878 (0.0012) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

@@ -1,0 +1,34 @@
+\begin{table*}[p]
+\caption{
+Numerical diagnostics aggregated over all 18 primary simulation scenarios.
+Each method configuration has 4,500 planned fits, corresponding to
+250 replications in each scenario. Converged fits are successful fits satisfying
+the explicit convergence criterion; successful nonconverged fits completed
+without failure but did not satisfy that criterion. Failed denotes fits with
+\texttt{status = failed}. Latency-bound contacts count final successful fits
+with at least one of the generalized-gamma parameters $a$, $d$, or $p$ at the
+lower optimization bound of $10^{-5}$. The $\phi$-bound column counts contacts
+with the negative-binomial dispersion lower bound of $10^{-8}$; a dash indicates
+that the dispersion parameter is not applicable. Runtime over all recorded fits
+is the mean with the maximum in parentheses, in seconds. For boosted models, EM/growth convergence and nonconvergence refer to the tree-growing phase. Refinement convergence is reported among successful fits that attempted parameter-only refinement with the selected ensemble fixed. It does not establish joint convergence; a dash means no refinement was performed or no refinement diagnostics were recorded.
+}
+\label{tab:supp-simulation-diagnostics}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\hline
+Method & EM/growth conv. & Refinement conv. & EM/growth nonconv. & Failed & Latency bound & $\phi$ low & Runtime (s) \\
+\hline
+GB-Cure Poisson & 0/4500 & 4499/4500 & 4500 & 0 & 11 & -- & 289.69 (665.16) \\
+\hline
+GB-Cure Negative binomial & 0/4500 & 4499/4499 & 4499 & 1 & 17 & 4456 & 322.26 (759.27) \\
+\hline
+Spline Poisson & 4500/4500 & -- & 0 & 0 & 206 & -- & 22.42 (150.16) \\
+Spline Negative binomial & 4500/4500 & -- & 0 & 0 & 208 & 0 & 24.28 (429.52) \\
+Promotion time & 4500/4500 & -- & 0 & 0 & 219 & -- & 2.37 (17.57) \\
+Mixture cure & 4500/4500 & -- & 0 & 0 & 335 & -- & 1.38 (8.64) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

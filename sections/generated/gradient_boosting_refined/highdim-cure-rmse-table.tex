@@ -1,0 +1,71 @@
+\begin{table*}[p]
+\caption{
+Mean cure-probability root mean squared errors across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate more accurate estimation of the known individual cure probabilities.
+This table includes the Poisson gradient-boosting cure model, the Poisson spline, the promotion-time model, and the mixture-cure model. GB, P, Spl, PT, and Mix denote gradient boosting, Poisson, spline, promotion time, and mixture cure, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-cure-rmse}
+\label{tab:supp-highdim-cure-rmse-poisson}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\hline
+True surface & Generating law & $n$ & GB-P & Spl-P & PT & Mix \\
+\hline
+Interaction & P & 300 & 0.1930 (0.0013) & 0.1727 (0.0012) & 0.1700 (0.0012) & 0.1745 (0.0015) \\
+Interaction & NB(0.25) & 300 & 0.1951 (0.0017) & 0.1753 (0.0015) & 0.1719 (0.0013) & 0.1787 (0.0018) \\
+Interaction & NB(1.00) & 300 & 0.1880 (0.0015) & 0.1723 (0.0012) & 0.1713 (0.0012) & 0.1738 (0.0015) \\
+Interaction & P & 600 & 0.1671 (0.0011) & 0.1640 (0.0009) & 0.1589 (0.0008) & 0.1612 (0.0009) \\
+Interaction & NB(0.25) & 600 & 0.1643 (0.0011) & 0.1628 (0.0007) & 0.1594 (0.0007) & 0.1607 (0.0007) \\
+Interaction & NB(1.00) & 600 & 0.1569 (0.0012) & 0.1634 (0.0008) & 0.1604 (0.0007) & 0.1601 (0.0008) \\
+\hline
+Radial & P & 300 & 0.1378 (0.0017) & 0.1170 (0.0017) & 0.1545 (0.0014) & 0.1576 (0.0015) \\
+Radial & NB(0.25) & 300 & 0.1381 (0.0017) & 0.1152 (0.0016) & 0.1542 (0.0013) & 0.1567 (0.0014) \\
+Radial & NB(1.00) & 300 & 0.1303 (0.0016) & 0.1118 (0.0015) & 0.1546 (0.0013) & 0.1564 (0.0014) \\
+Radial & P & 600 & 0.1078 (0.0009) & 0.0927 (0.0011) & 0.1404 (0.0008) & 0.1413 (0.0008) \\
+Radial & NB(0.25) & 600 & 0.1075 (0.0009) & 0.0897 (0.0010) & 0.1399 (0.0007) & 0.1413 (0.0007) \\
+Radial & NB(1.00) & 600 & 0.1053 (0.0010) & 0.0881 (0.0010) & 0.1392 (0.0007) & 0.1399 (0.0007) \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+
+\begin{table*}[p]
+\caption{
+Mean cure-probability root mean squared errors across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate more accurate estimation of the known individual cure probabilities.
+This table includes the negative-binomial gradient-boosting cure model and the negative-binomial spline. GB, NB, and Spl denote gradient boosting, negative binomial, and spline, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-cure-rmse-negative-binomial}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrr}
+\hline
+True surface & Generating law & $n$ & GB-NB & Spl-NB \\
+\hline
+Interaction & P & 300 & 0.1939 (0.0013) & 0.1728 (0.0012) \\
+Interaction & NB(0.25) & 300 & 0.1968 (0.0017) & 0.1753 (0.0015) \\
+Interaction & NB(1.00) & 300 & 0.1896 (0.0015) & 0.1723 (0.0012) \\
+Interaction & P & 600 & 0.1676 (0.0011) & 0.1640 (0.0009) \\
+Interaction & NB(0.25) & 600 & 0.1653 (0.0011) & 0.1628 (0.0007) \\
+Interaction & NB(1.00) & 600 & 0.1572 (0.0012) & 0.1634 (0.0008) \\
+\hline
+Radial & P & 300 & 0.1390 (0.0018) & 0.1169 (0.0017) \\
+Radial & NB(0.25) & 300 & 0.1387 (0.0017) & 0.1153 (0.0017) \\
+Radial & NB(1.00) & 300 & 0.1309 (0.0015) & 0.1118 (0.0015) \\
+Radial & P & 600 & 0.1081 (0.0009) & 0.0927 (0.0011) \\
+Radial & NB(0.25) & 600 & 0.1081 (0.0010) & 0.0897 (0.0010) \\
+Radial & NB(1.00) & 600 & 0.1054 (0.0009) & 0.0881 (0.0010) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

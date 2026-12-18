@@ -1,0 +1,70 @@
+% Compile no Overleaf usando pdfLaTeX.
+% Reproducao das fontes, posicoes e espacamentos do PDF original.
+\documentclass{article}
+\usepackage{atbegshi}
+\pagestyle{empty}
+\pdfdecimaldigits=4
+\pdfpagewidth=595.2756bp
+\pdfpageheight=841.8898bp
+
+% As mesmas fontes PDF do arquivo original.
+\immediate\pdfobj{<< /Type /Font /Subtype /Type1
+  /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>}
+\edef\FonteRegular{\the\pdflastobj\space 0 R}
+\immediate\pdfobj{<< /Type /Font /Subtype /Type1
+  /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>}
+\edef\FonteNegrito{\the\pdflastobj\space 0 R}
+\edef\RecursosPDF{/Font << /TR \FonteRegular /TB \FonteNegrito >>}
+\expandafter\pdfpageresources\expandafter{\RecursosPDF}
+
+% Argumentos: fonte, tamanho, x, y, ajuste dos espacos, texto.
+% Coordenadas e tamanhos em pontos PDF (bp).
+\newcommand{\TextoPDF}[6]{%
+  \pdfliteral page{q 0 g BT /#1 #2 Tf
+    1 0 0 1 #3 #4 Tm #5 Tw (\detokenize{#6}) Tj ET Q}%
+}
+
+\AtBeginShipout{\AtBeginShipoutAddToBox{%
+\TextoPDF{TB}{14}{100.50379}{779.3701}{0}{A generalized gamma kernel-machine promotion-time cure model}%
+\TextoPDF{TR}{10}{63.132793}{759.3701}{0}{Gabriel de Jesus Pereira | Vera L. D. Tomazella | Pedro R. D. Marinho | Marcelo Rodrigo Portela Ferreira | Agatha S.}%
+\TextoPDF{TR}{10}{277.08279}{747.3701}{0}{Rodrigues}%
+\TextoPDF{TB}{11}{277.17232}{726.3701}{0}{Abstract}%
+\TextoPDF{TR}{9.5}{57.02362}{709.8701}{2.465873}{Cure models are useful when a non-negligible proportion of individuals remains event-free in the long term, and, in}%
+\TextoPDF{TR}{9.5}{57.02362}{698.3701}{-0.075675}{promotion-time formulations, the cured fraction is linked to the probability that no latent causes capable of triggering the event}%
+\TextoPDF{TR}{9.5}{57.02362}{686.8701}{.247344}{are present [1]. The proposed GG-KM model extends this construction by modelling the log-mean of the latent-cause process}%
+\TextoPDF{TR}{9.5}{57.02362}{675.3701}{.317056}{through a kernel machine in a reproducing-kernel Hilbert space, allowing nonlinear covariate effects and interactions without}%
+\TextoPDF{TR}{9.5}{57.02362}{663.8701}{3.207529}{imposing a fixed finite-dimensional predictor; the resulting finite representation is supported by representer-theorem}%
+\TextoPDF{TR}{9.5}{57.02362}{652.3701}{1.728772}{arguments [2,3]. The activation time of latent causes is modelled with the Stacy generalized gamma distribution, which}%
+\TextoPDF{TR}{9.5}{57.02362}{640.8701}{2.189834}{provides a flexible parametric latency component [4], while Poisson and negative-binomial latent counts accommodate}%
+\TextoPDF{TR}{9.5}{57.02362}{629.3701}{.85729}{equidispersion and overdispersion. Estimation is based on penalized likelihood, using EM for the Poisson specification and}%
+\TextoPDF{TR}{9.5}{57.02362}{617.8701}{2.528278}{ECME for the negative-binomial specification [5]. Applications considered a hospital-based breast-cancer cohort from}%
+\TextoPDF{TR}{9.5}{57.02362}{606.3701}{0.857740}{Para\355ba State, Brazil, and a melanoma cohort of 205 patients from Odense, Denmark. Predictive performance was assessed}%
+\TextoPDF{TR}{9.5}{57.02362}{594.8701}{0.068789}{using 50 event-stratified paired 70/30 holdouts, with preprocessing and hyperparameter selection confined to training data and}%
+\TextoPDF{TR}{9.5}{57.02362}{583.3701}{0.766028}{three-fold inner cross-validation. Candidate GG-KM models used linear, RBF, Laplacian, exponential, Cauchy, polynomial,}%
+\TextoPDF{TR}{9.5}{57.02362}{571.8701}{0.849989}{and wavelet kernels and were compared with additive-spline and classical cure-model alternatives. Predictive accuracy was}%
+\TextoPDF{TR}{9.5}{57.02362}{560.3701}{1.206239}{assessed by the inverse-probability-of-censoring weighted integrated Brier score [6] and Uno's C-index [7]. In melanoma,}%
+\TextoPDF{TR}{9.5}{57.02362}{548.8701}{0.603873}{wavelet GG-KM attained the lowest mean integrated Brier score, 0.1381, and the highest mean C-index, 0.7251, under both}%
+\TextoPDF{TR}{9.5}{57.02362}{537.3701}{0.744138}{latent-count laws. In breast cancer, additive splines attained the lowest mean integrated Brier score, 0.0877, and the highest}%
+\TextoPDF{TR}{9.5}{57.02362}{525.8701}{0.489956}{mean C-indices, 0.6937 and 0.6938 for Poisson and negative-binomial counts, respectively. Wavelet GG-KM had the lowest}%
+\TextoPDF{TR}{9.5}{57.02362}{514.3701}{0.349989}{mean integrated Brier score among kernel models, 0.0879 under both count laws. These findings support application-specific}%
+\TextoPDF{TR}{9.5}{57.02362}{502.8701}{0.878823}{predictor selection rather than universal superiority. The GG-KM model provides a flexible alternative when the functional}%
+\TextoPDF{TR}{9.5}{57.02362}{491.3701}{1.177226}{form linking covariates to the latent-cause mechanism is unknown, with its practical advantage arising from the ability of}%
+\TextoPDF{TR}{9.5}{57.02362}{479.8701}{0}{different kernels to adapt to distinct nonlinear structures.}%
+\TextoPDF{TB}{10}{57.02362}{459.6024}{0}{References}%
+\TextoPDF{TR}{8}{57.02362}{446.6024}{0}{[1] Chen, M.-H.; Ibrahim, J. G.; Sinha, D. A new Bayesian model for survival data with a surviving fraction. Journal of the American Statistical}%
+\TextoPDF{TR}{8}{57.02362}{437.4024}{0}{Association, 94\(447\), 909-919, 1999.}%
+\TextoPDF{TR}{8}{57.02362}{426.2024}{0}{[2] Kimeldorf, G.; Wahba, G. Some results on Tchebycheffian spline functions. Journal of Mathematical Analysis and Applications, 33\(1\), 82-95,}%
+\TextoPDF{TR}{8}{57.02362}{417.0024}{0}{1971.}%
+\TextoPDF{TR}{8}{57.02362}{405.8024}{0}{[3] Sch\366lkopf, B.; Herbrich, R.; Smola, A. J. A generalized representer theorem. International Conference on Computational Learning Theory,}%
+\TextoPDF{TR}{8}{57.02362}{396.6024}{0}{416-426, 2001.}%
+\TextoPDF{TR}{8}{57.02362}{385.4024}{0}{[4] Stacy, E. W. A generalization of the gamma distribution. The Annals of Mathematical Statistics, 33\(3\), 1187-1192, 1962.}%
+\TextoPDF{TR}{8}{57.02362}{374.2024}{0}{[5] McLachlan, G. J.; Krishnan, T. The EM Algorithm and Extensions. John Wiley & Sons, 2008.}%
+\TextoPDF{TR}{8}{57.02362}{363.0024}{0}{[6] Graf, E.; Schmoor, C.; Sauerbrei, W.; Schumacher, M. Assessment and comparison of prognostic classification schemes for survival data.}%
+\TextoPDF{TR}{8}{57.02362}{353.8024}{0}{Statistics in Medicine, 18\(17-18\), 2529-2545, 1999.}%
+\TextoPDF{TR}{8}{57.02362}{342.6024}{0}{[7] Uno, H.; Cai, T.; Pencina, M. J.; D'Agostino, R. B.; Wei, L. J. On the C-statistics for evaluating overall adequacy of risk prediction procedures}%
+\TextoPDF{TR}{8}{57.02362}{333.4024}{0}{with censored survival data. Statistics in Medicine, 30\(10\), 1105-1117, 2011.}%
+}}
+
+\begin{document}
+\null
+\end{document}

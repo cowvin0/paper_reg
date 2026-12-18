@@ -1,0 +1,71 @@
+\begin{table*}[p]
+\caption{
+Mean Uno's C-indices across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Higher values indicate better discrimination. Risk scores are negative restricted mean survival times over each saved evaluation horizon, with censoring weights estimated from the corresponding training sample.
+This table includes the Poisson gradient-boosting cure model, the Poisson spline, the promotion-time model, and the mixture-cure model. GB, P, Spl, PT, and Mix denote gradient boosting, Poisson, spline, promotion time, and mixture cure, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-uno-c-index}
+\label{tab:supp-highdim-uno-c-index-poisson}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\hline
+True surface & Generating law & $n$ & GB-P & Spl-P & PT & Mix \\
+\hline
+Interaction & P & 300 & 0.5541 (0.0037) & 0.5607 (0.0035) & 0.5699 (0.0032) & 0.5696 (0.0033) \\
+Interaction & NB(0.25) & 300 & 0.5649 (0.0032) & 0.5623 (0.0032) & 0.5685 (0.0031) & 0.5660 (0.0032) \\
+Interaction & NB(1.00) & 300 & 0.5817 (0.0034) & 0.5712 (0.0030) & 0.5792 (0.0030) & 0.5772 (0.0030) \\
+Interaction & P & 600 & 0.5781 (0.0025) & 0.5713 (0.0024) & 0.5794 (0.0021) & 0.5781 (0.0022) \\
+Interaction & NB(0.25) & 600 & 0.5810 (0.0026) & 0.5729 (0.0022) & 0.5796 (0.0021) & 0.5803 (0.0021) \\
+Interaction & NB(1.00) & 600 & 0.6001 (0.0025) & 0.5820 (0.0022) & 0.5881 (0.0023) & 0.5872 (0.0023) \\
+\hline
+Radial & P & 300 & 0.5564 (0.0031) & 0.5622 (0.0033) & 0.5009 (0.0031) & 0.5008 (0.0031) \\
+Radial & NB(0.25) & 300 & 0.5541 (0.0033) & 0.5609 (0.0035) & 0.5003 (0.0032) & 0.5004 (0.0032) \\
+Radial & NB(1.00) & 300 & 0.5635 (0.0031) & 0.5729 (0.0032) & 0.4951 (0.0030) & 0.4957 (0.0030) \\
+Radial & P & 600 & 0.5611 (0.0022) & 0.5709 (0.0023) & 0.4994 (0.0022) & 0.4995 (0.0021) \\
+Radial & NB(0.25) & 600 & 0.5662 (0.0023) & 0.5788 (0.0022) & 0.4986 (0.0024) & 0.4996 (0.0024) \\
+Radial & NB(1.00) & 600 & 0.5746 (0.0023) & 0.5859 (0.0023) & 0.5011 (0.0022) & 0.5007 (0.0022) \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+
+\begin{table*}[p]
+\caption{
+Mean Uno's C-indices across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Higher values indicate better discrimination. Risk scores are negative restricted mean survival times over each saved evaluation horizon, with censoring weights estimated from the corresponding training sample.
+This table includes the negative-binomial gradient-boosting cure model and the negative-binomial spline. GB, NB, and Spl denote gradient boosting, negative binomial, and spline, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-uno-c-index-negative-binomial}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrr}
+\hline
+True surface & Generating law & $n$ & GB-NB & Spl-NB \\
+\hline
+Interaction & P & 300 & 0.5551 (0.0037) & 0.5606 (0.0035) \\
+Interaction & NB(0.25) & 300 & 0.5644 (0.0032) & 0.5623 (0.0032) \\
+Interaction & NB(1.00) & 300 & 0.5815 (0.0033) & 0.5712 (0.0030) \\
+Interaction & P & 600 & 0.5772 (0.0025) & 0.5713 (0.0024) \\
+Interaction & NB(0.25) & 600 & 0.5804 (0.0026) & 0.5729 (0.0022) \\
+Interaction & NB(1.00) & 600 & 0.6006 (0.0025) & 0.5820 (0.0022) \\
+\hline
+Radial & P & 300 & 0.5561 (0.0031) & 0.5623 (0.0034) \\
+Radial & NB(0.25) & 300 & 0.5538 (0.0032) & 0.5610 (0.0035) \\
+Radial & NB(1.00) & 300 & 0.5634 (0.0031) & 0.5729 (0.0032) \\
+Radial & P & 600 & 0.5611 (0.0022) & 0.5709 (0.0023) \\
+Radial & NB(0.25) & 600 & 0.5663 (0.0023) & 0.5788 (0.0022) \\
+Radial & NB(1.00) & 600 & 0.5746 (0.0023) & 0.5859 (0.0023) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

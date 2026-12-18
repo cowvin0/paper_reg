@@ -1,31 +1,31 @@
 % Discussion, limitations, and proportionate conclusions.
 \section{Discussion}\label{sec:discussion}
 
-The generalized gamma kernel-machine promotion-time cure model extends the promotion-time
-framework by placing the latent-cause log-intensity in a reproducing-kernel Hilbert space
-while retaining a flexible generalized gamma latency and both Poisson and negative-binomial
+The generalized gamma gradient-boosting promotion-time cure model extends the promotion-time
+framework by representing the latent-cause log-intensity through an additive regression-tree
+predictor while retaining a flexible generalized gamma latency and both Poisson and negative-binomial
 latent counts. The primary and secondary simulations and the
-FOSP melanoma application evaluate this construction against simpler predictors under a shared protocol.
-Their interpretation is limited to the evaluated designs. Kernel families were compared
-within prespecified grids, although robustness to broader kernel and hyperparameter choices
-remains for future work.
+melanoma application compare the competing predictors under a shared protocol.
+Their interpretation is limited to the evaluated designs and prespecified tuning grids.
 
-The principal simulation pattern was consistent across the two latent-count laws. On the
-quadratic surface, the RBF GG-KM lowered the paired IPCW integrated Brier score against the
-linear-kernel GG-KM by about 0.007 to 0.012 and the paired cure root mean squared error by
-about 0.04 to 0.07, while its differences from the spline were much smaller and
-scenario-dependent. On the periodic surface, the RBF GG-KM improved substantially on the
-linear-kernel GG-KM yet trailed the spline by a small margin, and on the linear surface it
-paid a small resolved penalty against the correctly specified linear-kernel GG-KM. Within
-the original three-surface design, Poisson and negative-binomial variants were generally
-close within a predictor family, although differences in reported means reached about
-0.010 in integrated Brier score and 0.043 in cure root mean squared error for the
-polynomial kernel on the periodic surface at $n=600$.
-In the FOSP melanoma cohort, wavelet GG-KM attained the lowest mean integrated
-Brier score (0.1218) and highest Uno's C-index (0.8161). Together,
+In the primary simulations, boosting improved on the classical comparators under the
+quadratic and periodic mechanisms, but additive splines had lower prediction and
+cure-probability errors and higher concordance across all three surfaces. Against the
+promotion-time model, the paired IBS reductions were approximately 0.003--0.009
+on the quadratic surface and 0.008--0.016 on the periodic surface; classical models
+performed better on the linear surface. In the secondary interaction experiment,
+boosting attained the lowest mean IBS and cure RMSE only at $n=600$ under
+negative-binomial generation with $\phi=1.00$, while classical models led on these
+metrics in the other five scenarios. Splines performed best on the radial mechanism.
+Poisson and negative-binomial boosting predictions were generally close.
+In the melanoma cohort, Poisson and negative-binomial gradient boosting had
+mean integrated Brier scores of 0.1562 and 0.1565 and Uno's C-indices of
+0.6871 and 0.6858, respectively. The classical and spline comparators had
+lower mean IBS and higher mean C-indices, so the added predictor flexibility
+did not improve average performance in this cohort. Together,
 the simulations and the empirical application show that no
-single predictor is uniformly best and that the preferred predictor and
-kernel depend on the predictive target and data structure.
+single predictor is uniformly best and that the preferred predictor
+depends on the predictive target and data structure.
 
 Several features of the cure-model setting limit how far these results can be interpreted. Cure fractions are
 only weakly identified from right-censored data with finite follow-up, because a long plateau of censored
@@ -33,56 +33,44 @@ survivors is consistent with a range of cure probabilities. The comparison of sp
 calibration check on the population survival function and does not identify which individuals are cured. The
 analysis therefore makes no claim to identify individual cure status.
 
-Kernel choice and its hyperparameters shape the estimated intensity because they define which subjects are similar
-and how rapidly the fitted surface may change. In the primary three-surface comparisons, multiple GG-KM kernel
-families were evaluated, with their hyperparameters selected from prespecified grids by leakage-free inner tuning;
-the high-dimensional analysis likewise compared multiple kernel families. Bandwidths that are too small can track
-idiosyncratic training variation, whereas overly large bandwidths approach a much smoother response; both effects
-depend on the training-fold scaling used to measure distance. The high-dimensional results further illustrate that
-kernel family can materially affect performance, with polynomial GG-KM performing particularly well on the
-interaction surface. A different kernel family or hyperparameter range could therefore shift the balance between
-GG-KM and the spline, particularly on surfaces whose geometry does not align well with a given kernel, as the
-periodic surface illustrates. Kernel and penalty selection are model-selection steps, and uncertainty from that
-selection is not represented by the fitted curve alone. The comparisons fixed a common tuning budget and evaluation
-protocol for all methods, so the reported differences describe performance at a shared and modest search intensity
-rather than each method's best attainable configuration.
+Tree depth, learning rate, and ensemble size determine the complexity of the fitted
+intensity. The simulation comparisons selected these controls by training-only inner
+validation over a prespecified grid. The resulting comparisons describe performance
+under that protocol rather than each method's best attainable configuration; broader
+searches could alter the ordering. Model-selection uncertainty is not represented by
+the fitted curve alone. Conditional latency and dispersion refinement holds the selected
+trees fixed and does not establish full joint convergence or a global likelihood maximum.
 
-The kernel-machine estimator also carries a computational cost that grows with sample size. An
-$n_{\mathrm{train}}\times n_{\mathrm{train}}$ Gram matrix requires quadratic storage, and dense
-factorization can require cubic time; nested tuning repeats those operations across candidate kernels and
-inner folds. Reusing a Gram matrix within a candidate and retained eigenspace avoids unnecessary work, but
-matrices cannot be shared across folds whose preprocessing and training subjects differ. In the primary
-simulation experiment, these costs remained manageable at the sample sizes studied, with mean per-fit
-runtimes across methods ranging from 1.14 to 67.84 seconds. These timings do not establish scalability to substantially larger cohorts.
-Low-rank, Nystr\"om, random-feature, or inducing-point approximations could reduce the burden, although each
-changes the effective penalty and out-of-sample predictor and would require separate numerical validation.
-Sample size affected the strength of the conclusions as well as runtime: increasing the sample from 300 to
-600 reduced Monte Carlo uncertainty and resolved the quadratic and periodic contrasts more clearly.
+Nested boosting fits and conditional updates also carry a computational cost. In the
+primary experiment, mean per-fit runtimes were 289.69 seconds for Poisson boosting and
+322.26 seconds for negative-binomial boosting, compared with 1.38--24.28 seconds for
+the classical and spline alternatives. These timings do not establish scalability to
+substantially larger cohorts.
 
 Censoring and the event definition further bound the interpretation. The evaluation used
 inverse-probability-of-censoring weighting with a horizon confined to the region of reliable censoring
 support, which controls bias from dependent censoring only to the extent that the censoring model is
-adequate. The FOSP analysis used death from cancer as the event
+adequate. The melanoma analysis used death from melanoma as the event
 and censored deaths from other causes. Accordingly, the empirical analysis is cause specific in its event
 definition and is not a competing-risks analysis. Within this latent cause-specific process,
 $p_c(\bm{x})$ describes the probability of no disease-specific death from the modelled process; it is
 neither an all-cause survival probability nor a competing-risks cumulative incidence. The interpretation
 relies on the corresponding independent-censoring assumption. The negative-binomial dispersion can be
 weakly identified from cure and latency information, which cautions against interpreting the fitted
-dispersion as a precise measure of overdispersion. No dispersion-lower-bound contacts were recorded
-in either simulation experiment.
+dispersion as a precise measure of overdispersion. The boosted negative-binomial fits
+frequently reached the dispersion lower bound in both simulation experiments. Since
+$\phi\to0$ recovers the Poisson model, this helps explain their similar predictions;
+it does not establish identification of the count law or robustness to its misspecification.
 
 The empirical application is observational, and no causal interpretation is attached to the covariate effects
 or to the predicted cure fractions. The reported associations describe out-of-sample predictive behaviour under
 a fixed analysis protocol, not the effect of intervening on any covariate.
 
 Future work could extend the estimator in directions that were deliberately left outside the present scope.
-A controlled comparison against reproducible support-vector or deep cure models would sharpen the
-positioning of kernel machines among nonlinear approaches, but a fair comparison requires public
-implementations of the same promotion-time model with common generalized gamma latency, which were not
-available, so such comparators are noted as open rather than completed. Covariate-dependent latency,
-low-rank Gram approximations for larger cohorts, adaptive or multiple-kernel methods, broader kernel
-hyperparameter searches, and joint modelling of the censoring mechanism are natural extensions. The current
-contribution is the validated combination of an RKHS latent-cause intensity, generalized gamma latency,
-Poisson and negative-binomial latent counts, penalized EM and ECME estimation, and reproducible
-leakage-free evaluation with paired Monte Carlo uncertainty.
+Controlled comparisons with other reproducible nonlinear cure models, broader boosting
+hyperparameter searches, covariate-dependent latency, and joint modelling of the censoring
+mechanism are natural extensions. A dedicated study of latent-count misspecification would
+be needed before claiming robustness beyond the evaluated generating laws. The current
+contribution combines a boosted-tree latent-cause intensity, generalized gamma latency,
+Poisson and negative-binomial latent counts, likelihood-based conditional updates, and
+reproducible leakage-free evaluation with paired Monte Carlo uncertainty.

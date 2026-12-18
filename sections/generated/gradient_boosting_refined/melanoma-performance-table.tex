@@ -1,0 +1,68 @@
+\begin{table*}[tbp]
+\caption{Predictive performance in 50 paired repeated holdouts of the melanoma cohort.
+Values for the IPCW integrated Brier score (IBS), Uno's C-index,
+and mean predicted cure fraction are means across successful
+splits, with sample split standard deviations in parentheses. Runtime is the mean across successful fits with the maximum
+in parentheses. Nonfinite measurements are excluded from each summary; a dash indicates an undefined value.
+Uno's C-index uses negative restricted mean survival time as the risk score over the saved evaluation horizon,
+with censoring weights estimated from the corresponding training split; larger values indicate better discrimination.
+}
+\label{tab:melanoma-performance}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\hline
+Predictor & Count law & IPCW IBS &
+Uno's C-index & Mean cure prediction & Runtime (s) \\
+\hline
+
+Mixture cure
+& Mixture cure
+& 0.1432 (0.0186)
+& 0.7100 (0.0539)
+& 0.602 (0.082)
+& 9.01 (29.21) \\
+
+Promotion time
+& Poisson
+& 0.1449 (0.0242)
+& 0.7204 (0.0494)
+& 0.632 (0.047)
+& 10.16 (34.93) \\
+
+\hline
+
+Spline
+& Poisson
+& 0.1432 (0.0216)
+& 0.7149 (0.0527)
+& 0.614 (0.048)
+& 78.10 (174.51) \\
+
+Spline
+& Negative binomial
+& 0.1432 (0.0216)
+& 0.7149 (0.0527)
+& 0.614 (0.049)
+& 83.59 (183.93) \\
+
+\hline
+
+Gradient boosting
+& Poisson
+& 0.1562 (0.0280)
+& 0.6871 (0.0497)
+& 0.656 (0.041)
+& 563.94 (906.40) \\
+
+Gradient boosting
+& Negative binomial
+& 0.1565 (0.0280)
+& 0.6858 (0.0513)
+& 0.658 (0.040)
+& 681.43 (885.41) \\
+
+\hline
+\end{tabular}
+}
+\end{table*}

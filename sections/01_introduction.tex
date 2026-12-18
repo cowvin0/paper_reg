@@ -73,17 +73,19 @@ for the activation times.
 
 {
 Flexible predictors have been proposed in cure modelling: smoothers,
-support-vector machines, neural networks, and deep architectures have all
+support-vector machines, gradient boosting, neural networks, and deep architectures have all
 been used to relax the usual linear specification. In the promotion-time
 setting, Pal and Aselisewine\cite{pal2023} introduced a support-vector
 formulation for the incidence component, and Xie and Yu\cite{xie2021}
 used a neural network for an unstructured promotion-time component,
 while deep promotion-time models and structured nonlinear cure models
 further broaden the available high-dimensional architectures\cite{medina2024,feng2026}.
+Zheng, Li, and Peng\cite{zheng2026boosting} use boosted decision trees for
+the incidence component of a mixture cure model with Cox latency.
 These methods make the covariate effect on the latent-cause intensity
 nonlinear, but they differ substantially in how they treat that
-intensity, the latency distribution, and the count structure. To our
-knowledge, no existing promotion-time approach combines all three within
+intensity, the latency distribution, and the count structure. These
+considerations motivate combining three components within
 a single likelihood-based estimation and prediction framework: a
 flexible nonlinear predictor for the latent-cause intensity, which shapes
 both the cured fraction and the timing of events; a transparent and
@@ -91,13 +93,13 @@ sufficiently general parametric latency; and an explicit count-family
 treatment of overdispersion.
 }
 
-To address this gap, we develop a generalized gamma kernel-machine
-promotion-time cure model (GG-KM) that places the log-intensity of
-the latent-cause process in a reproducing-kernel Hilbert space (RKHS)
-\cite{kimeldorf1971}, while retaining a flexible parametric
+We develop a generalized gamma gradient-boosting
+promotion-time cure model that represents the log-intensity of
+the latent-cause process through an additive regression-tree predictor
+\cite{friedman2001boosting}, while retaining a flexible parametric
 generalized gamma latency distribution \cite{stacy1962} and allowing
 either Poisson or negative-binomial latent counts. This formulation
-separates two sources of modelling flexibility: the kernel predictor
+separates two sources of modelling flexibility: the boosted-tree predictor
 captures potentially complex nonlinear and interaction effects of
 covariates on the latent-cause mechanism, whereas the generalized
 gamma distribution provides a flexible parametric representation of
@@ -105,15 +107,15 @@ the activation-time process.
 
 
 The remainder of this article is organized as follows. Section~\ref{sec:methods}
-presents the proposed generalized gamma kernel-machine promotion-time cure
+presents the proposed generalized gamma gradient-boosting promotion-time cure
 model, covering the general promotion-time construction, the generalized gamma
-latency distribution, the kernel-based latent-cause predictor, and the penalized
-EM and ECME estimation procedures with their observed-likelihood refinement and
+latency distribution, the boosted-tree latent-cause predictor, and the generalized
+EM and ECME estimation procedures with their conditional refinement and
 convergence assessment. Section~\ref{sec:simulation} describes the simulation
 study and evaluates the predictive performance of the proposed model against
-log-linear, additive-spline, and quadratic alternatives under different
+classical and additive-spline alternatives under different
 covariate structures and latent-count distributions.
-Section~\ref{sec:fosp-melanoma} reports an application to the FOSP melanoma
+Section~\ref{sec:melanoma} reports an application to the melanoma
 cohort.
 Section~\ref{sec:discussion} discusses the main findings, limitations, and
 directions for future research.

@@ -1,0 +1,44 @@
+\begin{table*}[tbp]
+\caption{
+Best observed mean predictive performance in each simulation scenario
+among Poisson and negative-binomial gradient-boosting cure and spline models.
+For IPCW IBS and cure RMSE, smaller values are better, whereas for Uno's C-index,
+larger values are better. Parenthesized values are Monte Carlo standard errors.
+The displayed optimum is a descriptive comparison and is not a claim of
+superiority when paired uncertainty includes zero.
+GB, Spl, P, and NB denote gradient boosting, spline,
+Poisson, and negative binomial, respectively.
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:simulation-best}
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccc}
+\hline
+True surface & Generating law & $n$ & Lowest mean IPCW IBS & Lowest mean cure RMSE & Highest mean Uno's C-index \\
+\hline
+Linear & P & 300 & Spl-NB: 0.1952 (0.0013) & Spl-P: 0.0869 (0.0019) & Spl-P: 0.6317 (0.0034) \\
+Linear & NB(0.25) & 300 & Spl-NB: 0.1981 (0.0014) & Spl-NB: 0.0849 (0.0017) & Spl-NB: 0.6302 (0.0032) \\
+Linear & NB(1.00) & 300 & Spl-P: 0.2011 (0.0015) & Spl-NB: 0.0854 (0.0020) & Spl-NB: 0.6426 (0.0034) \\
+Linear & P & 600 & Spl-NB: 0.1949 (0.0010) & Spl-P: 0.0635 (0.0013) & Spl-NB: 0.6348 (0.0023) \\
+Linear & NB(0.25) & 600 & Spl-P: 0.1956 (0.0010) & Spl-P: 0.0621 (0.0012) & Spl-NB: 0.6372 (0.0023) \\
+Linear & NB(1.00) & 600 & Spl-P: 0.1983 (0.0011) & Spl-NB: 0.0613 (0.0013) & Spl-P: 0.6478 (0.0024) \\
+\hline
+Quadratic & P & 300 & Spl-P: 0.2098 (0.0014) & Spl-P: 0.1011 (0.0017) & Spl-P: 0.5806 (0.0033) \\
+Quadratic & NB(0.25) & 300 & Spl-NB: 0.2131 (0.0014) & Spl-P: 0.1001 (0.0014) & Spl-P: 0.5841 (0.0032) \\
+Quadratic & NB(1.00) & 300 & Spl-P: 0.2156 (0.0016) & Spl-NB: 0.0980 (0.0016) & Spl-P: 0.5942 (0.0031) \\
+Quadratic & P & 600 & Spl-P: 0.2092 (0.0010) & Spl-P: 0.0800 (0.0011) & Spl-NB: 0.5887 (0.0023) \\
+Quadratic & NB(0.25) & 600 & Spl-P: 0.2106 (0.0009) & Spl-P: 0.0786 (0.0010) & Spl-NB: 0.5919 (0.0023) \\
+Quadratic & NB(1.00) & 600 & Spl-NB: 0.2140 (0.0010) & Spl-NB: 0.0755 (0.0010) & Spl-NB: 0.6024 (0.0022) \\
+\hline
+Periodic & P & 300 & Spl-P: 0.1913 (0.0017) & Spl-P: 0.1091 (0.0017) & Spl-P: 0.6593 (0.0033) \\
+Periodic & NB(0.25) & 300 & Spl-P: 0.1906 (0.0015) & Spl-P: 0.1051 (0.0017) & Spl-P: 0.6698 (0.0031) \\
+Periodic & NB(1.00) & 300 & Spl-P: 0.1904 (0.0016) & Spl-P: 0.1006 (0.0016) & Spl-NB: 0.6837 (0.0031) \\
+Periodic & P & 600 & Spl-P: 0.1851 (0.0010) & Spl-P: 0.0794 (0.0012) & Spl-P: 0.6736 (0.0023) \\
+Periodic & NB(0.25) & 600 & Spl-P: 0.1858 (0.0011) & Spl-NB: 0.0779 (0.0012) & Spl-NB: 0.6801 (0.0022) \\
+Periodic & NB(1.00) & 600 & Spl-NB: 0.1878 (0.0012) & Spl-P: 0.0728 (0.0013) & Spl-NB: 0.6907 (0.0022) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

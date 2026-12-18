@@ -1,0 +1,71 @@
+\begin{table*}[p]
+\caption{
+Mean IPCW integrated Brier scores across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate better prediction over the common test-set evaluation horizon.
+This table includes the Poisson gradient-boosting cure model, the Poisson spline, the promotion-time model, and the mixture-cure model. GB, P, Spl, PT, and Mix denote gradient boosting, Poisson, spline, promotion time, and mixture cure, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-ibs}
+\label{tab:supp-highdim-ibs-poisson}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrr}
+\hline
+True surface & Generating law & $n$ & GB-P & Spl-P & PT & Mix \\
+\hline
+Interaction & P & 300 & 0.2215 (0.0017) & 0.2141 (0.0015) & 0.2126 (0.0014) & 0.2126 (0.0014) \\
+Interaction & NB(0.25) & 300 & 0.2273 (0.0018) & 0.2190 (0.0014) & 0.2177 (0.0013) & 0.2182 (0.0014) \\
+Interaction & NB(1.00) & 300 & 0.2280 (0.0018) & 0.2232 (0.0015) & 0.2230 (0.0015) & 0.2234 (0.0015) \\
+Interaction & P & 600 & 0.2145 (0.0011) & 0.2139 (0.0010) & 0.2123 (0.0009) & 0.2126 (0.0009) \\
+Interaction & NB(0.25) & 600 & 0.2171 (0.0011) & 0.2164 (0.0009) & 0.2153 (0.0009) & 0.2151 (0.0009) \\
+Interaction & NB(1.00) & 600 & 0.2180 (0.0012) & 0.2204 (0.0010) & 0.2194 (0.0010) & 0.2197 (0.0010) \\
+\hline
+Radial & P & 300 & 0.2183 (0.0014) & 0.2138 (0.0014) & 0.2212 (0.0013) & 0.2213 (0.0013) \\
+Radial & NB(0.25) & 300 & 0.2214 (0.0015) & 0.2168 (0.0014) & 0.2235 (0.0013) & 0.2234 (0.0013) \\
+Radial & NB(1.00) & 300 & 0.2270 (0.0016) & 0.2226 (0.0015) & 0.2332 (0.0014) & 0.2328 (0.0014) \\
+Radial & P & 600 & 0.2160 (0.0009) & 0.2138 (0.0009) & 0.2207 (0.0009) & 0.2206 (0.0008) \\
+Radial & NB(0.25) & 600 & 0.2167 (0.0009) & 0.2136 (0.0009) & 0.2218 (0.0009) & 0.2216 (0.0009) \\
+Radial & NB(1.00) & 600 & 0.2204 (0.0011) & 0.2174 (0.0011) & 0.2272 (0.0009) & 0.2271 (0.0009) \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+
+\begin{table*}[p]
+\caption{
+Mean IPCW integrated Brier scores across the high-dimensional Monte Carlo experiment, with Monte Carlo standard errors in parentheses.
+Means and Monte Carlo standard errors are computed over successful replications
+with finite metric values, out of 250 planned replications per
+scenario-method configuration. Lower values indicate better prediction over the common test-set evaluation horizon.
+This table includes the negative-binomial gradient-boosting cure model and the negative-binomial spline. GB, NB, and Spl denote gradient boosting, negative binomial, and spline, respectively. 
+A dash indicates an unavailable estimate or Monte Carlo standard error. Standard errors require at least two finite replications.
+}
+\label{tab:supp-highdim-ibs-negative-binomial}
+\centering
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrr}
+\hline
+True surface & Generating law & $n$ & GB-NB & Spl-NB \\
+\hline
+Interaction & P & 300 & 0.2213 (0.0017) & 0.2142 (0.0015) \\
+Interaction & NB(0.25) & 300 & 0.2281 (0.0018) & 0.2190 (0.0014) \\
+Interaction & NB(1.00) & 300 & 0.2285 (0.0018) & 0.2232 (0.0015) \\
+Interaction & P & 600 & 0.2147 (0.0011) & 0.2139 (0.0010) \\
+Interaction & NB(0.25) & 600 & 0.2173 (0.0011) & 0.2164 (0.0009) \\
+Interaction & NB(1.00) & 600 & 0.2181 (0.0012) & 0.2204 (0.0010) \\
+\hline
+Radial & P & 300 & 0.2186 (0.0014) & 0.2138 (0.0014) \\
+Radial & NB(0.25) & 300 & 0.2217 (0.0015) & 0.2168 (0.0014) \\
+Radial & NB(1.00) & 300 & 0.2272 (0.0016) & 0.2226 (0.0015) \\
+Radial & P & 600 & 0.2161 (0.0009) & 0.2138 (0.0009) \\
+Radial & NB(0.25) & 600 & 0.2169 (0.0009) & 0.2136 (0.0009) \\
+Radial & NB(1.00) & 600 & 0.2204 (0.0011) & 0.2174 (0.0011) \\
+\hline
+\end{tabular}%
+}
+\end{table*}

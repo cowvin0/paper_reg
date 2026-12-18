@@ -1,4 +1,4 @@
-\begin{thebibliography}{30}
+\begin{thebibliography}{28}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -155,18 +155,18 @@ Xingdong Feng, Qiaoling Li, Xing Qin, Mengyun Wu, and Liang Yu.
 \newblock \emph{Stat Med}, 45\penalty0 (1--2):\penalty0 e70368, 2026.
 \newblock \doi{https://doi.org/10.1002/sim.70368}.
 
-\bibitem[Kimeldorf and Wahba(1971)]{kimeldorf1971}
-George Kimeldorf and Grace Wahba.
-\newblock Some results on {Tchebycheffian} spline functions.
-\newblock \emph{J Math Anal Appl}, 33\penalty0 (1):\penalty0 82--95, 1971.
-\newblock \doi{https://doi.org/10.1016/0022-247X(71)90184-3}.
+\bibitem[Zheng et~al.(2026)Zheng, Li, and Peng]{zheng2026boosting}
+Jianing Zheng, Peizhi Li, and Yingwei Peng.
+\newblock A gradient boosting decision tree based estimation method for the
+  mixture cure model.
+\newblock \emph{J Appl Stat}, 53\penalty0 (3):\penalty0 484--509, 2026.
+\newblock \doi{https://doi.org/10.1080/02664763.2025.2520337}.
 
-\bibitem[Sch{\"o}lkopf et~al.(2001)Sch{\"o}lkopf, Herbrich, and
-  Smola]{scholkopf2001generalized}
-Bernhard Sch{\"o}lkopf, Ralf Herbrich, and Alex~J Smola.
-\newblock A generalized representer theorem.
-\newblock In \emph{International conference on computational learning theory},
-  pages 416--426. Springer, 2001.
+\bibitem[Friedman(2001)]{friedman2001boosting}
+Jerome~H. Friedman.
+\newblock Greedy function approximation: A gradient boosting machine.
+\newblock \emph{Ann Stat}, 29\penalty0 (5):\penalty0 1189--1232, 2001.
+\newblock \doi{https://doi.org/10.1214/aos/1013203451}.
 
 \bibitem[McLachlan and Krishnan(2008)]{mclachlan2008algorithm}
 Geoffrey~J McLachlan and Thriyambakam Krishnan.
@@ -200,20 +200,5 @@ Per~Kragh Andersen, {\O}rnulf Borgan, Richard~D. Gill, and Niels Keiding.
 \newblock \emph{Statistical Models Based on Counting Processes}.
 \newblock Springer, New York, NY, 1993.
 \newblock \doi{https://doi.org/10.1007/978-1-4612-4348-9}.
-
-\bibitem[Yeo and Johnson(2000)]{yeo2000new}
-In-Kwon Yeo and Richard~A Johnson.
-\newblock A new family of power transformations to improve normality or
-  symmetry.
-\newblock \emph{Biometrika}, 87\penalty0 (4):\penalty0 954--959, 2000.
-
-\bibitem[G{\'o}mez et~al.(2023)G{\'o}mez, Gallardo, Bourguignon, Bertolli, and
-  Calsavara]{gomez2023promotion}
-Yolanda~M. G{\'o}mez, Diego~I. Gallardo, Marcelo Bourguignon, Eduardo Bertolli,
-  and Vinicius~F. Calsavara.
-\newblock A general class of promotion time cure rate models with a new
-  biological interpretation.
-\newblock \emph{Lifetime Data Anal}, 29\penalty0 (1):\penalty0 66--86, 2023.
-\newblock \doi{https://doi.org/10.1007/s10985-022-09575-3}.
 
 \end{thebibliography}

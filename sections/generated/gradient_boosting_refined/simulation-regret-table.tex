@@ -1,0 +1,39 @@
+\begin{table*}[tbp]
+\caption{
+Paired regret and descriptive rank summaries over the 18 primary simulation
+scenarios for the Poisson and negative-binomial models.
+The comparison is restricted to spline models and gradient-boosting cure models. Within each scenario and metric,
+the reference is the retained method
+with the best finite mean. For IPCW integrated Brier score and cure RMSE,
+regret is the method value minus the reference value; for Uno's C-index, regret is
+the reference value minus the method value, so that smaller regret is better
+for all metrics. Regret uses only replication pairs for which both methods are
+finite. The worst regret identifies its scenario and reports a 95\% Monte Carlo
+half-width; mean regret weights scenarios equally and propagates their Monte
+Carlo standard errors. Mean rank is based on scenario means and is descriptive.
+}
+\label{tab:simulation-regret}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccc}
+\hline
+Metric & Method & Worst paired regret ($\pm$95\%; scenario) & Mean paired regret ($\pm$95\%) & Mean rank \\
+\hline
+IPCW integrated Brier score & Spline Negative binomial & 0.00009 $\pm$ 0.00014 (Quadratic, P, $n=300$) & 0.00001 $\pm$ 0.00001 & 1.67 \\
+IPCW integrated Brier score & Spline Poisson & 0.00003 $\pm$ 0.00006 (Linear, NB(0.25), $n=300$) & 0.00000 $\pm$ 0.00000 & 1.33 \\
+IPCW integrated Brier score & GB-Cure Poisson & 0.00578 $\pm$ 0.00146 (Quadratic, NB(1.00), $n=300$) & 0.00369 $\pm$ 0.00025 & 3.22 \\
+IPCW integrated Brier score & GB-Cure Negative binomial & 0.00608 $\pm$ 0.00150 (Quadratic, NB(1.00), $n=300$) & 0.00375 $\pm$ 0.00025 & 3.78 \\
+\hline
+Cure RMSE & Spline Negative binomial & 0.00027 $\pm$ 0.00047 (Quadratic, P, $n=300$) & 0.00004 $\pm$ 0.00003 & 1.67 \\
+Cure RMSE & Spline Poisson & 0.00011 $\pm$ 0.00018 (Linear, NB(0.25), $n=300$) & 0.00001 $\pm$ 0.00001 & 1.33 \\
+Cure RMSE & GB-Cure Poisson & 0.02813 $\pm$ 0.00387 (Linear, NB(1.00), $n=300$) & 0.02153 $\pm$ 0.00070 & 3.28 \\
+Cure RMSE & GB-Cure Negative binomial & 0.02926 $\pm$ 0.00395 (Linear, NB(1.00), $n=300$) & 0.02184 $\pm$ 0.00069 & 3.72 \\
+\hline
+Uno's C-index & Spline Negative binomial & 0.00011 $\pm$ 0.00020 (Periodic, P, $n=300$) & 0.00002 $\pm$ 0.00002 & 1.44 \\
+Uno's C-index & Spline Poisson & 0.00009 $\pm$ 0.00014 (Linear, NB(0.25), $n=300$) & 0.00001 $\pm$ 0.00001 & 1.56 \\
+Uno's C-index & GB-Cure Poisson & 0.01701 $\pm$ 0.00360 (Linear, NB(1.00), $n=300$) & 0.01174 $\pm$ 0.00074 & 3.61 \\
+Uno's C-index & GB-Cure Negative binomial & 0.01671 $\pm$ 0.00355 (Linear, NB(1.00), $n=300$) & 0.01170 $\pm$ 0.00074 & 3.39 \\
+\hline
+\end{tabular}%
+}
+\end{table*}

@@ -1,0 +1,7 @@
+model,model_name,kernel,saved_successful,reconstructed,mean_ibs,mean_auc
+Mixture cure,mixture_cure,parametric,50,50,0.14316743154357103,0.85291939333461
+Promotion time,promotion_time,parametric,50,50,0.14489737097781086,0.8234734239389087
+"Spline, Poisson",spline_poisson,parametric,50,50,0.14323721299551445,0.7910969181988046
+"Spline, negative binomial",spline_bn,parametric,50,50,0.1432366397235744,0.79110804292899
+"GB-Cure, Poisson",boosting_poisson,parametric,50,50,0.15624837969385844,0.8184826650335082
+"GB-Cure, negative binomial",boosting_bn,parametric,50,50,0.15651722708634364,0.818789514291573
